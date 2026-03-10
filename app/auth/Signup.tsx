@@ -1,0 +1,170 @@
+import { useState } from "react";
+import {
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import Input from "@/components/ui/Input";
+
+export default function Signup() {
+  const [emailOrPhone, setEmailOrPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [errors, setErrors] = useState<{
+    emailOrPhone?: string;
+    password?: string;
+    confirmPassword?: string;
+  }>({});
+
+  function validate() {
+    const newErrors: typeof errors = {};
+
+    if (!emailOrPhone.trim()) {
+      newErrors.emailOrPhone = "Email or phone is required.";
+    }
+
+    if (!password) {
+      newErrors.password = "Password is required.";
+    } else if (password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters.";
+    }
+
+    if (!confirmPassword) {
+      newErrors.confirmPassword = "Please confirm your password.";
+    } else if (confirmPassword !== password) {
+      newErrors.confirmPassword = "Passwords do not match.";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  }
+
+  function handleCreateAccount() {
+    if (validate()) {
+      // TODO: call your auth service here
+      router.replace("/Splash"); // adjust target route
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1 bg-background"
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="px-6 pt-14">
+          {/* Header */}
+          <View className="flex-row items-center justify-between mb-6">
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="arrow-back" size={24} color="#0F172A" />
+            </TouchableOpacity>
+            <Text className="text-lg font-semibold text-[#0F172A]">
+              MamaCare AI
+            </Text>
+            <View style={{ width: 24 }} />
+          </View>
+
+          {/* Hero illustration */}
+          <View className="items-center mb-6">
+            <Image
+              source={require("../../assets/img/signup2.png")}
+              className="w-48 h-48 rounded-2xl"
+              resizeMode="cover"
+            />
+          </View>
+
+          {/* Title & subtitle */}
+          <Text className="text-3xl font-bold text-[#0F172A] text-center mb-2">
+            Join MamaCare AI
+          </Text>
+          <Text className="text-[#475569] text-center text-base leading-6 mb-8">
+            Empowering your motherhood journey with{"\n"}AI-driven care.
+          </Text>
+
+          {/* Form fields */}
+          <Input
+            label="Email or Phone"
+            placeholder="example@email.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={emailOrPhone}
+            onChangeText={setEmailOrPhone}
+            error={errors.emailOrPhone}
+          />
+
+          <Input
+            label="Password"
+            placeholder="Create a password"
+            isPassword
+            value={password}
+            onChangeText={setPassword}
+            error={errors.password}
+          />
+
+          <Input
+            label="Confirm Password"
+            placeholder="Repeat password"
+            isPassword
+            icon="lock-closed-outline" // shown when not a password field; ignored here
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            error={errors.confirmPassword}
+          />
+
+          {/* Create Account CTA */}
+          <TouchableOpacity
+            className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2 mb-3"
+            activeOpacity={0.85}
+            onPress={handleCreateAccount}
+          >
+            <Text className="text-white text-lg font-semibold">
+              Create Account
+            </Text>
+          </TouchableOpacity>
+
+          {/* Log In Instead */}
+          <TouchableOpacity
+            className="border border-[#6B8F71] py-4 rounded-xl items-center mb-6"
+            activeOpacity={0.85}
+            onPress={() => router.push("/auth/Signin")}
+          >
+            <Text className="text-[#6B8F71] text-lg font-semibold">
+              Log In Instead
+            </Text>
+          </TouchableOpacity>
+
+          {/* Privacy badge */}
+          <View className="flex-row justify-center items-center mb-4 space-x-1">
+            <Ionicons
+              name="shield-checkmark-outline"
+              size={14}
+              color="#94A3B8"
+            />
+            <Text className="text-xs text-[#94A3B8] uppercase tracking-widest">
+              We protect your health information.
+            </Text>
+          </View>
+
+          {/* Terms */}
+          <Text className="text-center text-xs text-[#94A3B8]">
+            By signing up, you agree to our{" "}
+            <Text className="text-[#6B8F71] underline">Terms of Service</Text>{" "}
+            and <Text className="text-[#6B8F71] underline">Privacy Policy</Text>
+            .
+          </Text>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
