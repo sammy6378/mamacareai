@@ -1,16 +1,16 @@
+import Input from "@/components/ui/Input";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
-  View,
-  Text,
   Image,
-  TouchableOpacity,
-  ScrollView,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import Input from "@/components/ui/Input";
 
 export default function Signup() {
   const [emailOrPhone, setEmailOrPhone] = useState("");
