@@ -1,0 +1,374 @@
+import { useState, useRef, useEffect } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  StatusBar,
+  ActivityIndicator,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+// ── Types 
+
+type Role = "ai" | "user";
+
+interface Message {
+  id: string;
+  role: Role;
+  text: string;
+  timestamp: Date;
+}
+
+// ── Mock AI response (replace with real Anthropic API call) 
+
+async function fetchAIResponse(userMessage: string): Promise<string> {
+  // TODO: replace with your actual API call to Anthropic / Supabase edge function
+  await new Promise((res) => setTimeout(res, 1200));
+  return `Thank you for sharing that. Based on what you've described — "${userMessage.slice(
+    0,
+    60,
+  )}..." — here are a few things that might help:\n\n• Rest when you can and stay hydrated.\n• Track your symptoms in the Log tab so we can spot patterns.\n• If symptoms persist or worsen, please consult your healthcare provider.`;
+}
+
+// ── Subcomponents
+
+function SafetyBanner() {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+
+  return (
+    <View
+      className="mx-4 mt-4 mb-2 rounded-2xl p-4"
+      style={{
+        backgroundColor: "#F8F7F4",
+        borderWidth: 1,
+        borderColor: "#E2E0DA",
+      }}
+    >
+      <View className="flex-row items-start">
+        <View className="w-8 h-8 rounded-full bg-[#E8EFE9] items-center justify-center mr-3 mt-0.5">
+          <Ionicons name="shield-outline" size={16} color="#6B8F71" />
+        </View>
+        <View className="flex-1">
+          <Text className="text-sm font-semibold text-[#0F172A] mb-1">
+            Safety Notice
+          </Text>
+          <Text className="text-xs text-[#64748B] leading-4">
+            MamaCare AI provides general information, not medical advice.
+            Consult a doctor for emergencies.
+          </Text>
+          <TouchableOpacity className="mt-2">
+            <Text className="text-xs font-semibold text-[#6B8F71]">
+              Learn more
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <TouchableOpacity
+          onPress={() => setDismissed(true)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Ionicons name="close" size={16} color="#94A3B8" />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function MessageBubble({ message }: { message: Message }) {
+  const isAI = message.role === "ai";
+
+  return (
+    <View
+      className={`flex-row items-end mb-4 px-2 w-full ${
+        isAI ? "justify-start" : "justify-end"
+      }`}
+    >
+      {/* AI avatar */}
+      {isAI && (
+        <View className="w-8 h-8 rounded-full bg-[#6B8F71] items-center justify-center mr-2 mb-0.5">
+          <Ionicons name="sparkles" size={14} color="#fff" />
+        </View>
+      )}
+
+      <View className="min-w-[60%] max-w-[78%]">
+        {/* Role label */}
+        <Text
+          className={`text-[10px] font-semibold uppercase tracking-widest mb-1 ${
+            isAI ? "text-[#94A3B8]" : "text-right text-[#94A3B8]"
+          }`}
+        >
+          {isAI ? "MamaCare AI" : "You"}
+        </Text>
+
+        {/* Bubble */}
+        <View
+          className={`rounded-2xl px-4 py-3 ${
+            isAI ? "bg-white rounded-tl-sm" : "bg-[#6B8F71] rounded-tr-sm"
+          }`}
+          style={
+            isAI
+              ? {
+                  shadowColor: "#0F172A",
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: 0.06,
+                  shadowRadius: 4,
+                  elevation: 2,
+                }
+              : undefined
+          }
+        >
+          {/* Parse newlines + bullet points */}
+          {message.text.split("\n").map((line, i) => {
+            const isBullet = line.trim().startsWith("•");
+            return (
+              <View key={i} className={`flex-row ${isBullet ? "mt-1.5" : ""}`}>
+                {isBullet && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={14}
+                    color={isAI ? "#6B8F71" : "rgba(255,255,255,0.8)"}
+                    style={{ marginRight: 6, marginTop: 2 }}
+                  />
+                )}
+                <Text
+                  className={`text-sm leading-5 flex-1 ${
+                    isAI ? "text-[#1E293B]" : "text-white"
+                  }`}
+                >
+                  {isBullet ? line.replace("•", "").trim() : line}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* User avatar */}
+      {!isAI && (
+        <View className="w-8 h-8 rounded-full bg-[#E8EFE9] items-center justify-center ml-2 mb-0.5">
+          <Ionicons name="person" size={14} color="#6B8F71" />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function TypingIndicator() {
+  return (
+    <View className="flex-row items-end mb-4 px-4">
+      <View className="w-8 h-8 rounded-full bg-[#6B8F71] items-center justify-center mr-2">
+        <Ionicons name="sparkles" size={14} color="#fff" />
+      </View>
+      <View
+        className="bg-white rounded-2xl rounded-tl-sm px-4 py-3"
+        style={{
+          shadowColor: "#0F172A",
+          shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.06,
+          shadowRadius: 4,
+          elevation: 2,
+        }}
+      >
+        <View className="flex-row space-x-1 items-center h-5">
+          {[0, 1, 2].map((i) => (
+            <View
+              key={i}
+              className="w-2 h-2 rounded-full bg-[#94A3B8]"
+              style={{ opacity: 0.4 + i * 0.2 }}
+            />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// ── Suggested prompts ─────────────────────────────────────────────────────────
+
+const SUGGESTED = [
+  "What foods should I avoid?",
+  "Is mild cramping normal?",
+  "Tips for better sleep?",
+  "Safe exercises for week 22?",
+];
+
+// ── Screen ────────────────────────────────────────────────────────────────────
+
+export default function Chat() {
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: "1",
+      role: "ai",
+      text: "Hi Jane! I'm here to support your journey. How are you and your little one feeling today?",
+      timestamp: new Date(),
+    },
+  ]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [showSuggested, setShowSuggested] = useState(true);
+
+  useEffect(() => {
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+  }, [messages, loading]);
+
+  async function send(text?: string) {
+    const content = (text ?? input).trim();
+    if (!content || loading) return;
+
+    setInput("");
+    setShowSuggested(false);
+
+    const userMsg: Message = {
+      id: Date.now().toString(),
+      role: "user",
+      text: content,
+      timestamp: new Date(),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setLoading(true);
+
+    try {
+      const reply = await fetchAIResponse(content);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          role: "ai",
+          text: reply,
+          timestamp: new Date(),
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          role: "ai",
+          text: "Sorry, I had trouble connecting. Please try again.",
+          timestamp: new Date(),
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1 bg-background"
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
+    >
+      <StatusBar barStyle="dark-content" />
+
+      {/* Header */}
+      <View
+        className="flex-row items-center justify-between px-2 bg-background"
+        style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
+      >
+        <Text className="text-base font-bold text-[#0F172A]">
+          Ask MamaCare AI
+        </Text>
+
+        <TouchableOpacity>
+          <Ionicons
+            name="information-circle-outline"
+            size={24}
+            color="#0F172A"
+          />
+        </TouchableOpacity>
+      </View>
+
+      {/* Safety banner */}
+      <SafetyBanner />
+
+      {/* Messages */}
+      <ScrollView
+        ref={scrollRef}
+        className="flex-1"
+        contentContainerStyle={{ paddingTop: 8, paddingBottom: 8 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {messages.map((m) => (
+          <MessageBubble key={m.id} message={m} />
+        ))}
+        {loading && <TypingIndicator />}
+
+        {/* Suggested prompts */}
+        {showSuggested && (
+          <View className="px-2 mt-2 mb-2">
+            <Text className="text-xs text-[#94A3B8] mb-2 text-center">
+              Suggested questions
+            </Text>
+            <View className="flex-row flex-wrap gap-2 justify-center">
+              {SUGGESTED.map((s) => (
+                <TouchableOpacity
+                  key={s}
+                  onPress={() => send(s)}
+                  className="px-3 py-2 rounded-full bg-white border border-[#E2E0DA]"
+                  style={{
+                    shadowColor: "#0F172A",
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: 0.04,
+                    shadowRadius: 3,
+                    elevation: 1,
+                  }}
+                >
+                  <Text className="text-xs text-[#475569] font-medium">
+                    {s}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Input bar */}
+      <View
+        className="bg-background border-t border-[#F1EFE9] px-4 py-3"
+        style={{ paddingBottom: insets.bottom + 8 }}
+      >
+        <View className="flex-row items-center bg-[#F8F7F4] border border-[#E2E0DA] rounded-full px-4 h-12">
+          <TouchableOpacity className="mr-2">
+            <Ionicons name="add-circle-outline" size={22} color="#94A3B8" />
+          </TouchableOpacity>
+
+          <TextInput
+            className="flex-1 text-sm text-[#0F172A]"
+            placeholder="Ask about symptoms or nutrition..."
+            placeholderTextColor="#94A3B8"
+            value={input}
+            onChangeText={setInput}
+            multiline={false}
+            returnKeyType="send"
+            onSubmitEditing={() => send()}
+          />
+
+          <TouchableOpacity
+            onPress={() => send()}
+            disabled={!input.trim() || loading}
+            className={`w-8 h-8 rounded-full items-center justify-center ml-2 ${
+              input.trim() && !loading ? "bg-[#6B8F71]" : "bg-[#E2E0DA]"
+            }`}
+          >
+            {loading ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Ionicons name="arrow-up" size={16} color="#fff" />
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}

@@ -47,10 +47,10 @@ export default function Signup() {
   }
 
   function handleCreateAccount() {
-    if (validate()) {
-      // TODO: call your auth service here
-      router.replace("/Splash"); // adjust target route
-    }
+    // if (validate()) {
+    //   // TODO: call your auth service here
+    // }
+    router.replace("/(protected)/profile/Profiledata");
   }
 
   return (

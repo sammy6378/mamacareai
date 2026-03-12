@@ -36,10 +36,10 @@ export default function Login() {
   }
 
   function handleLogin() {
-    if (validate()) {
-      // TODO: call your auth service here
-      router.replace("/home"); // adjust target route
-    }
+    // if (validate()) {
+    //   // TODO: call your auth service here
+    // }
+    router.replace("/home"); // adjust target route
   }
 
   return (
