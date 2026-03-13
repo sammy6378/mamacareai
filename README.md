@@ -16,6 +16,14 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
+3. Add local environment variables
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Then set `EXPO_PUBLIC_GROQ_API_KEY` in `.env`.
+
 In the output, you'll find options to open the app in a
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)
@@ -41,6 +49,17 @@ To learn more about developing your project with Expo, look at the following res
 
 - [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
 - [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+
+## Groq chat setup
+
+The AI chat screen reads these environment variables from `.env`:
+
+```bash
+EXPO_PUBLIC_GROQ_API_KEY=your_groq_api_key_here
+EXPO_PUBLIC_GROQ_MODEL=your model
+```
+
+Important: this project calls Groq directly from the Expo client. That means the API key is bundled into the app and is not truly secret. If you need real secret protection, move the request to a server later.
 
 ## Join the community
 
