@@ -1,16 +1,21 @@
-import { useState, useRef, useEffect } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
+  getGroqChatCompletion,
+  type GroqChatMessage,
+  GroqConfigurationError,
+} from "@/lib/groq";
+import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StatusBar,
-  ActivityIndicator,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // ── Types 
@@ -24,15 +29,13 @@ interface Message {
   timestamp: Date;
 }
 
-// ── Mock AI response (replace with real Anthropic API call) 
+async function fetchAIResponse(history: Message[]): Promise<string> {
+  const conversation: GroqChatMessage[] = history.map((message) => ({
+    role: message.role === "user" ? "user" : "assistant",
+    content: message.text,
+  }));
 
-async function fetchAIResponse(userMessage: string): Promise<string> {
-  // TODO: replace with your actual API call to Anthropic / Supabase edge function
-  await new Promise((res) => setTimeout(res, 1200));
-  return `Thank you for sharing that. Based on what you've described — "${userMessage.slice(
-    0,
-    60,
-  )}..." — here are a few things that might help:\n\n• Rest when you can and stay hydrated.\n• Track your symptoms in the Log tab so we can spot patterns.\n• If symptoms persist or worsen, please consult your healthcare provider.`;
+  return getGroqChatCompletion(conversation);
 }
 
 // ── Subcomponents
@@ -214,9 +217,15 @@ export default function Chat() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [showSuggested, setShowSuggested] = useState(true);
+  const [errorText, setErrorText] = useState<string | null>(null);
 
   useEffect(() => {
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    const timeoutId = setTimeout(
+      () => scrollRef.current?.scrollToEnd({ animated: true }),
+      100,
+    );
+
+    return () => clearTimeout(timeoutId);
   }, [messages, loading]);
 
   async function send(text?: string) {
@@ -225,6 +234,7 @@ export default function Chat() {
 
     setInput("");
     setShowSuggested(false);
+    setErrorText(null);
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -232,11 +242,13 @@ export default function Chat() {
       text: content,
       timestamp: new Date(),
     };
+    const nextHistory = [...messages, userMsg];
+
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
 
     try {
-      const reply = await fetchAIResponse(content);
+      const reply = await fetchAIResponse(nextHistory);
       setMessages((prev) => [
         ...prev,
         {
@@ -246,16 +258,15 @@ export default function Chat() {
           timestamp: new Date(),
         },
       ]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: "ai",
-          text: "Sorry, I had trouble connecting. Please try again.",
-          timestamp: new Date(),
-        },
-      ]);
+    } catch (error) {
+      const message =
+        error instanceof GroqConfigurationError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : "Sorry, I had trouble connecting. Please try again.";
+
+      setErrorText(message);
     } finally {
       setLoading(false);
     }
@@ -302,6 +313,14 @@ export default function Chat() {
           <MessageBubble key={m.id} message={m} />
         ))}
         {loading && <TypingIndicator />}
+
+        {errorText && (
+          <View className="px-4 pb-2">
+            <View className="rounded-2xl border border-[#F1D2D2] bg-[#FFF4F4] px-4 py-3">
+              <Text className="text-sm text-[#9F1239]">{errorText}</Text>
+            </View>
+          </View>
+        )}
 
         {/* Suggested prompts */}
         {showSuggested && (
