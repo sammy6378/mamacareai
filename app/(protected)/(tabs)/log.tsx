@@ -1,19 +1,22 @@
+import type { SymptomLog, Symptoms, WaterIntake } from "@/components/types/all_types";
+import { useAuth } from "@/context/authContent";
+import { getSymptomLogByDate, saveSymptomLog } from "@/services/symptomLogService";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
-  StatusBar,
-  Alert,
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StatusBar,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { WaterIntake, SymptomLog, Symptoms } from "@/components/types/all_types";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -226,6 +229,7 @@ type FormState = Omit<
 >;
 
 export default function SymptomLogScreen() {
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
 
   const today = new Date().toISOString().split("T")[0];
@@ -248,6 +252,7 @@ export default function SymptomLogScreen() {
   const [errors, setErrors] = useState<
     Partial<Record<keyof FormState, string>>
   >({});
+  const [loading, setLoading] = useState(false);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((p) => ({ ...p, [key]: value }));
@@ -268,14 +273,46 @@ export default function SymptomLogScreen() {
     return Object.keys(e).length === 0;
   }
 
-  function handleSave() {
-    if (!validate()) return;
-    // TODO: save to Supabase symptom_logs table
-    Alert.alert(
-      "Log Saved ✓",
-      "Your symptoms have been recorded. We'll keep an eye on patterns for you.",
-      [{ text: "Done", onPress: () => router.back() }],
-    );
+  async function handleSave() {
+    if (!validate()) {
+      return;
+    }
+
+    if (!user?.id) {
+      Alert.alert("Error", "User not authenticated. Please sign in again.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Check if a log already exists for today
+      const existingLog = await getSymptomLogByDate(user.id, form.date);
+
+      let result: SymptomLog;
+      if (existingLog) {
+        // For now, we'll save as a new entry each time
+        // In the future, you could implement update logic here
+        result = await saveSymptomLog(user.id, form);
+      } else {
+        result = await saveSymptomLog(user.id, form);
+      }
+
+      console.log("✅ Symptom log saved:", result.id);
+
+      Alert.alert(
+        "Log Saved ✓",
+        "Your symptoms have been recorded. We'll keep an eye on patterns for you.",
+        [{ text: "Done", onPress: () => router.back() }],
+      );
+    } catch (error: any) {
+      console.error("Error saving symptom log:", error);
+      Alert.alert(
+        "Error",
+        error.message || "Failed to save symptom log. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   const hasPain = form.pain_level !== null && form.pain_level > 0;
@@ -633,6 +670,7 @@ export default function SymptomLogScreen() {
           onPress={handleSave}
           activeOpacity={0.85}
           className="bg-[#6B8F71] py-4 rounded-2xl items-center mt-2"
+          disabled={loading}
           style={{
             shadowColor: "#6B8F71",
             shadowOffset: { width: 0, height: 4 },
@@ -641,9 +679,13 @@ export default function SymptomLogScreen() {
             elevation: 5,
           }}
         >
-          <Text className="text-white text-base font-bold">
-            Save Symptom Log
-          </Text>
+          {loading ? (
+            <ActivityIndicator color="white" size="large" />
+          ) : (
+            <Text className="text-white text-base font-bold">
+              Save Symptom Log
+            </Text>
+          )}
         </TouchableOpacity>
 
         {/* Disclaimer */}

@@ -1,17 +1,23 @@
+import type { BloodGroup, HealthConditions } from "@/components/types/all_types";
+import OnboardingHeader from "@/components/ui/OnboardingHeader";
+import SelectOption from "@/components/ui/Selectoption";
+import TagInput from "@/components/ui/TagInput";
+import { useAuth } from "@/context/authContent";
+import { sendEmailVerification } from "@/services/authService";
+import { createProfile, saveHealthBackground } from "@/services/profileService";
+import { useOnboardingStore } from "@/store/onboarding";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableOpacity
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import { router } from "expo-router";
-import SelectOption from "@/components/ui/Selectoption";
-import OnboardingHeader from "@/components/ui/OnboardingHeader";
-import type { HealthConditions, BloodGroup } from "@/components/types/all_types";
-import TagInput from "@/components/ui/TagInput";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -57,17 +63,26 @@ const COMMON_ALLERGIES = [
 ];
 
 export default function HealthConditionsSetup() {
+  const { user } = useAuth();
+  const {
+    healthConditions,
+    updateHealthConditions,
+    pregnancyJourney,
+    dietaryPreferences,
+  } = useOnboardingStore();
+
   const [form, setForm] = useState<HealthConditions>({
-    preexisting_conditions: [],
-    allergies: [],
-    blood_group: null,
-    previous_pregnancy_conditions: [],
+    preexisting_conditions: healthConditions.preexisting_conditions || [],
+    allergies: healthConditions.allergies || [],
+    blood_group: healthConditions.blood_group || null,
+    previous_pregnancy_conditions: healthConditions.previous_pregnancy_conditions || [],
   });
 
   const [errors, setErrors] = useState<
     Partial<Record<keyof HealthConditions, string>>
   >({});
   const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   function set<K extends keyof HealthConditions>(
     key: K,
@@ -84,11 +99,67 @@ export default function HealthConditionsSetup() {
     return Object.keys(e).length === 0;
   }
 
-  function handleFinish() {
-    // if (validate()) {
-    //   // TODO: submit full onboarding state to Supabase profiles table
-    // }
-    setDone(true);
+  async function handleFinish() {
+    if (!validate()) {
+      return;
+    }
+
+    if (!user?.id) {
+      Alert.alert("Error", "User not authenticated. Please sign in again.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Update Zustand store with health conditions
+      updateHealthConditions("preexisting_conditions", form.preexisting_conditions);
+      updateHealthConditions("allergies", form.allergies);
+      updateHealthConditions("blood_group", form.blood_group);
+      updateHealthConditions("previous_pregnancy_conditions", form.previous_pregnancy_conditions);
+
+      console.log("✅ Health conditions saved to store");
+
+      // Create profile from all collected data (FINAL STEP)
+      const profileData = {
+        email: user.email || "",
+        full_name: user.user_metadata?.full_name || "",
+        age: profile.age || null,
+        phone: profile.phone || "",
+        location: profile.location || "",
+        gender: profile.gender || "female",
+      };
+
+      await createProfile(user.id, profileData);
+      console.log("✅ Profile created and saved to Supabase");
+
+      // Save health background to Supabase
+      await saveHealthBackground(user.id, {
+        pregnancy_journey: pregnancyJourney as any,
+        dietary_preferences: dietaryPreferences as any,
+        health_conditions: form,
+      });
+
+      console.log("✅ Health background saved to Supabase");
+
+      // Send email verification after onboarding is complete
+      if (user.email) {
+        try {
+          await sendEmailVerification(user.email);
+          console.log("✅ Email verification sent");
+        } catch (emailError) {
+          console.error("⚠️ Email verification sending failed:", emailError);
+          // Don't fail the onboarding if email sends fails
+        }
+      }
+
+      // Show success screen
+      setDone(true);
+    } catch (error: any) {
+      console.error("Error finishing onboarding:", error);
+      Alert.alert("Error", error.message || "Failed to complete setup. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   // ── All done! ───────────────────────────────────────────────────────────────
@@ -114,6 +185,15 @@ export default function HealthConditionsSetup() {
           Your profile and health background are{"\n"}saved. MamaCare AI is now
           personalised{"\n"}just for you and your little one.
         </Text>
+
+        <View className="bg-[#E8EFE9] rounded-xl px-4 py-3 mb-8">
+          <Text className="text-[#6B8F71] text-xs font-semibold text-center mb-1">
+            📧 Check your inbox
+          </Text>
+          <Text className="text-[#475569] text-xs text-center">
+            We&apos;ve sent a verification email. Click the link to confirm your account.
+          </Text>
+        </View>
 
         {/* Progress summary pills */}
         <View className="flex-row flex-wrap justify-center gap-2 mb-10">
@@ -224,10 +304,15 @@ export default function HealthConditionsSetup() {
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
             activeOpacity={0.85}
             onPress={handleFinish}
+            disabled={loading}
           >
-            <Text className="text-white text-lg font-semibold">
-              Complete Setup ✓
-            </Text>
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-lg font-semibold">
+                Complete Setup ✓
+              </Text>
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>

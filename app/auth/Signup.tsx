@@ -1,8 +1,12 @@
 import Input from "@/components/ui/Input";
+import { signUp } from "@/services/authService";
+import { useOnboardingStore } from "@/store/onboarding";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -13,21 +17,33 @@ import {
 } from "react-native";
 
 export default function Signup() {
+  const [fullName, setFullName] = useState("");
   const [emailOrPhone, setEmailOrPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [errors, setErrors] = useState<{
+    fullName?: string;
     emailOrPhone?: string;
     password?: string;
     confirmPassword?: string;
   }>({});
 
+  // Zustand store
+  const setProfile = useOnboardingStore((state) => state.setProfile);
+
   function validate() {
     const newErrors: typeof errors = {};
 
+    if (!fullName.trim()) {
+      newErrors.fullName = "Full name is required.";
+    }
+
     if (!emailOrPhone.trim()) {
-      newErrors.emailOrPhone = "Email or phone is required.";
+      newErrors.emailOrPhone = "Email is required.";
+    } else if (!emailOrPhone.includes("@")) {
+      newErrors.emailOrPhone = "Please enter a valid email.";
     }
 
     if (!password) {
@@ -46,11 +62,37 @@ export default function Signup() {
     return Object.keys(newErrors).length === 0;
   }
 
-  function handleCreateAccount() {
-    // if (validate()) {
-    //   // TODO: call your auth service here
-    // }
-    router.replace("/(protected)/profile/Profiledata");
+  async function handleCreateAccount() {
+    if (!validate()) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Sign up user
+      const user = await signUp(fullName, emailOrPhone, password);
+      console.log("✅ User signed up:", user.id);
+
+      // Initialize onboarding store with user data
+      setProfile({
+        email: user.email || emailOrPhone,
+        full_name: fullName,
+        age: null,
+        phone: "",
+        location: "",
+        gender: "female",
+        phone_verified: false,
+        email_verified: false,
+      });
+
+      // Navigate to profile setup
+      router.replace("/(protected)/profile/Profiledata");
+    } catch (error: any) {
+      console.error("Signup error:", error);
+      Alert.alert("Signup Failed", error.message || "Failed to create account. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -94,7 +136,16 @@ export default function Signup() {
 
           {/* Form fields */}
           <Input
-            label="Email or Phone"
+            label="Full Name"
+            placeholder="Jane Doe"
+            autoCapitalize="words"
+            value={fullName}
+            onChangeText={setFullName}
+            error={errors.fullName}
+          />
+
+          <Input
+            label="Email"
             placeholder="example@email.com"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -116,7 +167,7 @@ export default function Signup() {
             label="Confirm Password"
             placeholder="Repeat password"
             isPassword
-            icon="lock-closed-outline" // shown when not a password field; ignored here
+            icon="lock-closed-outline"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             error={errors.confirmPassword}
@@ -127,10 +178,15 @@ export default function Signup() {
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2 mb-3"
             activeOpacity={0.85}
             onPress={handleCreateAccount}
+            disabled={loading}
           >
-            <Text className="text-white text-lg font-semibold">
-              Create Account
-            </Text>
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-lg font-semibold">
+                Create Account
+              </Text>
+            )}
           </TouchableOpacity>
 
           {/* Log In Instead */}
@@ -138,6 +194,7 @@ export default function Signup() {
             className="border border-[#6B8F71] py-4 rounded-xl items-center mb-6"
             activeOpacity={0.85}
             onPress={() => router.push("/auth/Signin")}
+            disabled={loading}
           >
             <Text className="text-[#6B8F71] text-lg font-semibold">
               Log In Instead
