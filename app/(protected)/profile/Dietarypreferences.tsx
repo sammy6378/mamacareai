@@ -1,17 +1,21 @@
+import { DietaryPreferences, DietType, WaterIntake } from "@/components/types/all_types";
+import OnboardingHeader from "@/components/ui/OnboardingHeader";
+import SelectOption from "@/components/ui/Selectoption";
+import TagInput from "@/components/ui/TagInput";
+import { useAuth } from "@/context/authContent";
+import { useOnboardingStore } from "@/store/onboarding";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableOpacity,
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import { router } from "expo-router";
-import SelectOption from "@/components/ui/Selectoption";
-import OnboardingHeader from "@/components/ui/OnboardingHeader";
-import { DietaryPreferences, DietType, WaterIntake } from "@/components/types/all_types";
-import TagInput from "@/components/ui/TagInput";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -57,16 +61,23 @@ const COMMON_ALLERGIES = [
 ];
 
 export default function DietaryPreferencesSetup() {
+  const { user } = useAuth();
+  const {
+    dietaryPreferences,
+    updateDietaryPreferences,
+  } = useOnboardingStore();
+
   const [form, setForm] = useState<DietaryPreferences>({
-    diet_type: null,
-    food_restrictions: [],
-    food_allergies: [],
-    water_intake: null,
+    diet_type: dietaryPreferences.diet_type || null,
+    food_restrictions: dietaryPreferences.food_restrictions || [],
+    food_allergies: dietaryPreferences.food_allergies || [],
+    water_intake: dietaryPreferences.water_intake || null,
   });
 
   const [errors, setErrors] = useState<
     Partial<Record<keyof DietaryPreferences, string>>
   >({});
+  const [loading, setLoading] = useState(false);
 
   function set<K extends keyof DietaryPreferences>(
     key: K,
@@ -96,11 +107,27 @@ export default function DietaryPreferencesSetup() {
     return Object.keys(e).length === 0;
   }
 
-  function handleNext() {
-    // if (validate()) {
-    //   // TODO: persist to onboarding state / context
-    // }
-    router.push("/(protected)/profile/Healthconditions");
+  async function handleNext() {
+    if (!validate()) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Update Zustand store with dietary preferences
+      updateDietaryPreferences("diet_type", form.diet_type);
+      updateDietaryPreferences("food_restrictions", form.food_restrictions);
+      updateDietaryPreferences("food_allergies", form.food_allergies);
+      updateDietaryPreferences("water_intake", form.water_intake);
+
+      console.log("✅ Dietary preferences saved to store");
+      router.push("/(protected)/profile/Healthconditions");
+    } catch (error: any) {
+      console.error("Error saving dietary preferences:", error);
+      Alert.alert("Error", error.message || "Failed to save dietary preferences. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -175,8 +202,13 @@ export default function DietaryPreferencesSetup() {
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
             activeOpacity={0.85}
             onPress={handleNext}
+            disabled={loading}
           >
-            <Text className="text-white text-lg font-semibold">Continue →</Text>
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-lg font-semibold">Continue →</Text>
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>

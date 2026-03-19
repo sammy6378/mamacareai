@@ -1,20 +1,24 @@
+import { PregnancyJourney, PregnancyStage, Trimester } from "@/components/types/all_types";
+import Input from "@/components/ui/Input";
+import OnboardingHeader from "@/components/ui/OnboardingHeader";
+import SelectOption from "@/components/ui/Selectoption";
+import { useAuth } from "@/context/authContent";
+import { useOnboardingStore } from "@/store/onboarding";
+import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableOpacity,
-  Switch,
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    Switch,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import { router } from "expo-router";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { Ionicons } from "@expo/vector-icons";
-import Input from "@/components/ui/Input";
-import SelectOption from "@/components/ui/Selectoption";
-import OnboardingHeader from "@/components/ui/OnboardingHeader";
-import { PregnancyJourney, PregnancyStage, Trimester } from "@/components/types/all_types";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -34,19 +38,26 @@ const TRIMESTER_OPTIONS = [
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function PregnancyJourneySetup() {
+  const { user } = useAuth();
+  const {
+    pregnancyJourney,
+    updatePregnancyJourney,
+  } = useOnboardingStore();
+
   const [form, setForm] = useState<PregnancyJourney>({
-    total_pregnancies: null,
-    pregnancy_stage: null,
-    trimester: null,
-    due_date: null,
-    first_pregnancy: false,
-    current_week_of_pregnancy: null,
+    total_pregnancies: pregnancyJourney.total_pregnancies || null,
+    pregnancy_stage: pregnancyJourney.pregnancy_stage || null,
+    trimester: pregnancyJourney.trimester || null,
+    due_date: pregnancyJourney.due_date || null,
+    first_pregnancy: pregnancyJourney.first_pregnancy || false,
+    current_week_of_pregnancy: pregnancyJourney.current_week_of_pregnancy || null,
   });
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [errors, setErrors] = useState<
     Partial<Record<keyof PregnancyJourney, string>>
   >({});
+  const [loading, setLoading] = useState(false);
 
   function set<K extends keyof PregnancyJourney>(
     key: K,
@@ -77,10 +88,28 @@ export default function PregnancyJourneySetup() {
     return Object.keys(e).length === 0;
   }
 
-  function handleNext() {
-    if (validate()) {
-      // TODO: persist to onboarding state / context
+  async function handleNext() {
+    if (!validate()) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Update Zustand store with pregnancy journey data
+      updatePregnancyJourney("total_pregnancies", form.total_pregnancies);
+      updatePregnancyJourney("pregnancy_stage", form.pregnancy_stage);
+      updatePregnancyJourney("trimester", form.trimester);
+      updatePregnancyJourney("due_date", form.due_date);
+      updatePregnancyJourney("first_pregnancy", form.first_pregnancy);
+      updatePregnancyJourney("current_week_of_pregnancy", form.current_week_of_pregnancy);
+
+      console.log("✅ Pregnancy journey saved to store");
       router.push("/(protected)/profile/Dietarypreferences");
+    } catch (error: any) {
+      console.error("Error saving pregnancy journey:", error);
+      Alert.alert("Error", error.message || "Failed to save pregnancy journey. Please try again.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -232,14 +261,20 @@ export default function PregnancyJourneySetup() {
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
             activeOpacity={0.85}
             onPress={handleNext}
+            disabled={loading}
           >
-            <Text className="text-white text-lg font-semibold">Continue →</Text>
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-lg font-semibold">Continue →</Text>
+            )}
           </TouchableOpacity>
 
           {/* Skip */}
           <TouchableOpacity
             className="items-center mt-4"
             onPress={() => router.push("/(protected)/profile/Profiledata")}
+            disabled={loading}
           >
             <Text className="text-[#94A3B8] text-sm">Skip for now</Text>
           </TouchableOpacity>
