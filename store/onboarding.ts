@@ -1,12 +1,44 @@
 import type {
-    DietaryPreferences,
-    HealthBackground,
-    HealthConditions,
-    PregnancyJourney,
-    UserProfile,
+  DietaryPreferences,
+  HealthBackground,
+  HealthConditions,
+  PregnancyJourney,
+  UserProfile,
 } from "@/components/types/all_types";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, type PersistStorage } from "zustand/middleware";
+
+
+const asyncStorageAdapter: PersistStorage<OnboardingState> = {
+  getItem: async (name) => {
+    try {
+      const item = await AsyncStorage.getItem(name);
+      return item ? JSON.parse(item) : null;
+    } catch (error) {
+      console.error(`Failed to read from storage: ${name}`, error);
+      return null;
+    }
+  },
+  setItem: async (name, value) => {
+    try {
+      await AsyncStorage.setItem(name, JSON.stringify(value));
+    } catch (error) {
+      console.error(`Failed to write to storage: ${name}`, error);
+    }
+  },
+    removeItem: async (name) => {
+    try {
+      await AsyncStorage.removeItem(name);
+    } catch (error) {
+      console.error(`Failed to remove from storage: ${name}`, error);
+    }
+  },
+};
+
+
+
+
 
 interface OnboardingState {
   // Step 1: Profile
@@ -92,7 +124,8 @@ export const useOnboardingStore = create<OnboardingState>()(
       updateProfile: (key, value) =>
         set((state) => ({
           profile: { ...state.profile, [key]: value },
-        })),
+        }
+      )),
 
       // Pregnancy Journey
       pregnancyJourney: initialPregnancyJourney,
@@ -154,6 +187,7 @@ export const useOnboardingStore = create<OnboardingState>()(
     }),
     {
       name: "onboarding-storage",
+      storage: asyncStorageAdapter,
     },
   ),
 );
