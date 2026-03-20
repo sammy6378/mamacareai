@@ -223,3 +223,21 @@ export interface SymptomLog {
   sleep_hours: number | null;
   water_intake: WaterIntake | null;
 }
+
+// daily tips
+export type DailyTipCategory =
+  | "nutrition"
+  | "exercise"
+  | "mental_health"
+  | "general"
+  | null;
+
+export interface DailyTip {
+  id: string; // uuid
+  title: string;
+  description: string;
+  image: string | null;
+  category: DailyTipCategory;
+  created_at: string; // timestamptz
+  updated_at: string; // timestamptz
+}

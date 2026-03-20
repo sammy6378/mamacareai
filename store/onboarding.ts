@@ -41,6 +41,10 @@ const asyncStorageAdapter: PersistStorage<OnboardingState> = {
 
 
 interface OnboardingState {
+  // User ID from signup
+  userId: string | null;
+  setUserId: (id: string | null) => void;
+
   // Step 1: Profile
   profile: Partial<UserProfile>;
   setProfile: (profile: Partial<UserProfile>) => void;
@@ -118,6 +122,10 @@ const initialHealthConditions: Partial<HealthConditions> = {
 export const useOnboardingStore = create<OnboardingState>()(
   persist(
     (set, get) => ({
+      // User ID
+      userId: null,
+      setUserId: (id) => set({ userId: id }),
+
       // Profile
       profile: initialProfile,
       setProfile: (profile) => set({ profile }),
@@ -179,6 +187,7 @@ export const useOnboardingStore = create<OnboardingState>()(
 
       reset: () =>
         set({
+          userId: null,
           profile: initialProfile,
           pregnancyJourney: initialPregnancyJourney,
           dietaryPreferences: initialDietaryPreferences,

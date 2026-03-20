@@ -1,20 +1,20 @@
 import type { SymptomLog, Symptoms, WaterIntake } from "@/components/types/all_types";
 import { useAuth } from "@/context/authContent";
-import { getSymptomLogByDate, saveSymptomLog } from "@/services/symptomLogService";
+import { saveSymptomLog } from "@/services/symptomLogService";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StatusBar,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -273,47 +273,35 @@ export default function SymptomLogScreen() {
     return Object.keys(e).length === 0;
   }
 
-  async function handleSave() {
-    if (!validate()) {
-      return;
-    }
+async function handleSave() {
+  if (!validate()) return;
 
-    if (!user?.id) {
-      Alert.alert("Error", "User not authenticated. Please sign in again.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Check if a log already exists for today
-      const existingLog = await getSymptomLogByDate(user.id, form.date);
-
-      let result: SymptomLog;
-      if (existingLog) {
-        // For now, we'll save as a new entry each time
-        // In the future, you could implement update logic here
-        result = await saveSymptomLog(user.id, form);
-      } else {
-        result = await saveSymptomLog(user.id, form);
-      }
-
-      console.log("✅ Symptom log saved:", result.id);
-
-      Alert.alert(
-        "Log Saved ✓",
-        "Your symptoms have been recorded. We'll keep an eye on patterns for you.",
-        [{ text: "Done", onPress: () => router.back() }],
-      );
-    } catch (error: any) {
-      console.error("Error saving symptom log:", error);
-      Alert.alert(
-        "Error",
-        error.message || "Failed to save symptom log. Please try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
+  if (!user?.id) {
+    Alert.alert("Error", "User not authenticated. Please sign in again.");
+    return;
   }
+
+  setLoading(true);
+  try {
+    const result = await saveSymptomLog(user.id, form);
+
+    console.log("✅ Symptom log saved:", result.id);
+
+    Alert.alert(
+      "Log Saved ✓",
+      "Your symptoms have been recorded. We'll keep an eye on patterns for you.",
+      [{ text: "Done", onPress: () => router.back() }],
+    );
+  } catch (error: any) {
+    console.error("Error saving symptom log:", error);
+    Alert.alert(
+      "Error",
+      error.message || "Failed to save symptom log. Please try again.",
+    );
+  } finally {
+    setLoading(false);
+  }
+}
 
   const hasPain = form.pain_level !== null && form.pain_level > 0;
 

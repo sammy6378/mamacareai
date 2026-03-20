@@ -3,20 +3,19 @@ import OnboardingHeader from "@/components/ui/OnboardingHeader";
 import SelectOption from "@/components/ui/Selectoption";
 import TagInput from "@/components/ui/TagInput";
 import { useAuth } from "@/context/authContent";
-import { sendEmailVerification } from "@/services/authService";
 import { createProfile, saveHealthBackground } from "@/services/profileService";
 import { useOnboardingStore } from "@/store/onboarding";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -64,11 +63,14 @@ const COMMON_ALLERGIES = [
 
 export default function HealthConditionsSetup() {
   const { user } = useAuth();
+  console.log("user id", user?.id);
   const {
+    userId: storeUserId,
     healthConditions,
     updateHealthConditions,
     pregnancyJourney,
     dietaryPreferences,
+    profile,
   } = useOnboardingStore();
 
   const [form, setForm] = useState<HealthConditions>({
@@ -103,7 +105,9 @@ export default function HealthConditionsSetup() {
     if (!validate()) {
       return;
     }
-
+// Use user ID from auth context or fallback to Zustand store
+    // const userId = user?.id || storeUserId;
+ 
     if (!user?.id) {
       Alert.alert("Error", "User not authenticated. Please sign in again.");
       return;
@@ -121,8 +125,8 @@ export default function HealthConditionsSetup() {
 
       // Create profile from all collected data (FINAL STEP)
       const profileData = {
-        email: user.email || "",
-        full_name: user.user_metadata?.full_name || "",
+        email: user?.email || profile.email || "",
+        full_name: user?.user_metadata?.full_name || profile.full_name || "",
         age: profile.age || null,
         phone: profile.phone || "",
         location: profile.location || "",
@@ -133,25 +137,13 @@ export default function HealthConditionsSetup() {
       console.log("✅ Profile created and saved to Supabase");
 
       // Save health background to Supabase
-      await saveHealthBackground(user.id, {
+      await saveHealthBackground(user?.id, {
         pregnancy_journey: pregnancyJourney as any,
         dietary_preferences: dietaryPreferences as any,
         health_conditions: form,
       });
 
-      console.log("✅ Health background saved to Supabase");
-
-      // Send email verification after onboarding is complete
-      if (user.email) {
-        try {
-          await sendEmailVerification(user.email);
-          console.log("✅ Email verification sent");
-        } catch (emailError) {
-          console.error("⚠️ Email verification sending failed:", emailError);
-          // Don't fail the onboarding if email sends fails
-        }
-      }
-
+      console.log("✅ Health background saved to Supabase"); 
       // Show success screen
       setDone(true);
     } catch (error: any) {

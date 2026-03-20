@@ -9,16 +9,17 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StatusBar,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import Markdown from "react-native-markdown-display";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Types 
+// ── Types
 
 type Role = "ai" | "user";
 
@@ -28,6 +29,23 @@ interface Message {
   text: string;
   timestamp: Date;
 }
+
+const formatAIText = (text: string) => {
+  return (
+    text
+      // normalize bullets
+      .replace(/•/g, "-")
+
+      // ensure spacing after headings
+      .replace(/(#+\s.*)/g, "$1\n")
+
+      // add spacing between paragraphs
+      .replace(/\n{2,}/g, "\n\n")
+
+      // trim weird spaces
+      .trim()
+  );
+};
 
 async function fetchAIResponse(history: Message[]): Promise<string> {
   const conversation: GroqChatMessage[] = history.map((message) => ({
@@ -126,28 +144,75 @@ function MessageBubble({ message }: { message: Message }) {
           }
         >
           {/* Parse newlines + bullet points */}
-          {message.text.split("\n").map((line, i) => {
-            const isBullet = line.trim().startsWith("•");
-            return (
-              <View key={i} className={`flex-row ${isBullet ? "mt-1.5" : ""}`}>
-                {isBullet && (
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={14}
-                    color={isAI ? "#6B8F71" : "rgba(255,255,255,0.8)"}
-                    style={{ marginRight: 6, marginTop: 2 }}
-                  />
-                )}
-                <Text
-                  className={`text-sm leading-5 flex-1 ${
-                    isAI ? "text-[#1E293B]" : "text-white"
-                  }`}
-                >
-                  {isBullet ? line.replace("•", "").trim() : line}
-                </Text>
-              </View>
-            );
-          })}
+          <Markdown
+            style={{
+              body: {
+                color: isAI ? "#1E293B" : "#FFFFFF",
+                fontSize: 15,
+                lineHeight: 22,
+              },
+
+              // Paragraph spacing
+              paragraph: {
+                marginTop: 0,
+                marginBottom: 10,
+              },
+
+              // Headings (make AI responses structured)
+              heading1: {
+                fontSize: 18,
+                fontWeight: "700",
+                marginBottom: 8,
+                color: isAI ? "#0F172A" : "#FFFFFF",
+              },
+              heading2: {
+                fontSize: 16,
+                fontWeight: "700",
+                marginBottom: 6,
+                color: isAI ? "#0F172A" : "#FFFFFF",
+              },
+
+              // Bold text
+              strong: {
+                fontWeight: "700",
+                color: isAI ? "#0F172A" : "#FFFFFF",
+              },
+
+              // Lists
+              bullet_list: {
+                marginTop: 6,
+                marginBottom: 10,
+              },
+              list_item: {
+                flexDirection: "row",
+                alignItems: "flex-start",
+                marginBottom: 6,
+              },
+
+              // Make bullets nicer
+              bullet_list_icon: {
+                color: "#6B8F71",
+                marginRight: 6,
+              },
+
+              // Code blocks (if AI ever returns them)
+              code_block: {
+                backgroundColor: "#F1F5F9",
+                padding: 10,
+                borderRadius: 8,
+                marginVertical: 6,
+              },
+
+              // Inline code
+              code_inline: {
+                backgroundColor: "#E2E8F0",
+                paddingHorizontal: 4,
+                borderRadius: 4,
+              },
+            }}
+          >
+            {formatAIText(message.text)}
+          </Markdown>
         </View>
       </View>
 
@@ -204,7 +269,7 @@ const SUGGESTED = [
 
 export default function Chat() {
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<KeyboardAwareScrollView>(null);
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -221,7 +286,7 @@ export default function Chat() {
 
   useEffect(() => {
     const timeoutId = setTimeout(
-      () => scrollRef.current?.scrollToEnd({ animated: true }),
+      () => scrollRef.current?.scrollToEnd(true),
       100,
     );
 
@@ -302,13 +367,14 @@ export default function Chat() {
       <SafetyBanner />
 
       {/* Messages */}
-      <ScrollView
-        ref={scrollRef}
-        className="flex-1"
-        contentContainerStyle={{ paddingTop: 8, paddingBottom: 8 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+    <KeyboardAwareScrollView
+  ref={scrollRef}
+  className="flex-1"
+  contentContainerStyle={{ paddingTop: 8, paddingBottom: 20 }}
+  enableOnAndroid
+  keyboardShouldPersistTaps="handled"
+  extraScrollHeight={80}
+>
         {messages.map((m) => (
           <MessageBubble key={m.id} message={m} />
         ))}
@@ -350,7 +416,7 @@ export default function Chat() {
             </View>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {/* Input bar */}
       <View

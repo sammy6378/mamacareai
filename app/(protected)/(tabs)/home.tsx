@@ -1,14 +1,16 @@
-import { useRef } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Animated,
-  StatusBar,
-} from "react-native";
-import { router } from "expo-router";
+import { DailyTip } from "@/components/types/all_types";
+import { getDailyTips } from "@/services/dailyTipsService";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import {
+  Animated,
+  ScrollView,
+  StatusBar,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -22,88 +24,32 @@ interface QuickAction {
   route: string;
 }
 
-interface DailyTip {
-  emoji: string;
-  category: string;
-  title: string;
-  body: string;
-  readTime: string;
-}
-
 // ── Data ──────────────────────────────────────────────────────────────────────
 
 const QUICK_ACTIONS: QuickAction[] = [
   {
-    icon: "heart-outline",
-    label: "Symptoms",
-    sublabel: "Log how you feel",
-    color: "#E05C7A",
-    bg: "#FDF0F3",
-    route: "/log",
-  },
-  {
-    icon: "nutrition-outline",
-    label: "Nutrition",
-    sublabel: "Track meals",
-    color: "#D4842A",
-    bg: "#FEF6EC",
-    route: "/log",
-  },
-  {
-    icon: "fitness-outline",
-    label: "Movement",
-    sublabel: "Activity log",
-    color: "#6B8F71",
-    bg: "#EDF4EE",
-    route: "/log",
-  },
-  {
-    icon: "moon-outline",
-    label: "Sleep",
-    sublabel: "Track rest",
+    icon: "bar-chart-outline",
+    label: "Analytics",
+    sublabel: "View progress",
     color: "#6B7FD4",
     bg: "#EEF0FB",
     route: "/log",
   },
   {
-    icon: "water-outline",
-    label: "Hydration",
-    sublabel: "Water intake",
-    color: "#2AACCC",
-    bg: "#EAF7FB",
+    icon: "clipboard-outline",
+    label: "Daily Tips",
+    sublabel: "Health advice",
+    color: "#6B8F71",
+    bg: "#EDF4EE",
+    route: "/(protected)/Dailytips",
+  },
+  {
+    icon: "restaurant-outline",
+    label: "Meal Plans",
+    sublabel: "Nutrition guide",
+    color: "#D4842A",
+    bg: "#FEF6EC",
     route: "/log",
-  },
-  {
-    icon: "scale-outline",
-    label: "Weight",
-    sublabel: "Weekly check-in",
-    color: "#A06BD4",
-    bg: "#F4EEFB",
-    route: "/log",
-  },
-];
-
-const DAILY_TIPS: DailyTip[] = [
-  {
-    emoji: "🥦",
-    category: "Nutrition",
-    title: "Folate in your second trimester",
-    body: "Dark leafy greens like spinach and kale are packed with folate — essential for baby's neural development. Aim for 2 cups daily.",
-    readTime: "2 min read",
-  },
-  {
-    emoji: "💤",
-    category: "Rest & Recovery",
-    title: "The power of left-side sleeping",
-    body: "Sleeping on your left side improves circulation to your baby and reduces pressure on your liver. A full body pillow can help.",
-    readTime: "3 min read",
-  },
-  {
-    emoji: "🧘‍♀️",
-    category: "Mindfulness",
-    title: "Breathwork for pregnancy anxiety",
-    body: "The 4-7-8 technique — inhale 4 counts, hold 7, exhale 8 — activates your parasympathetic nervous system and calms the body.",
-    readTime: "2 min read",
   },
 ];
 
@@ -219,27 +165,29 @@ function TipCard({ tip }: { tip: DailyTip }) {
         elevation: 3,
       }}
     >
-      {/* Emoji block */}
+      {/* Placeholder icon */}
       <View className="w-12 h-12 rounded-xl bg-[#F3F1EC] items-center justify-center mr-4">
-        <Text style={{ fontSize: 24 }}>{tip.emoji}</Text>
+        <Text style={{ fontSize: 20 }}>💡</Text>
       </View>
 
       {/* Text */}
       <View className="flex-1">
         <View className="flex-row items-center space-x-2 mb-1">
-          <View className="px-2 py-0.5 rounded-full bg-[#E8EFE9]">
-            <Text className="text-[10px] font-semibold text-[#6B8F71] uppercase tracking-wide">
-              {tip.category}
-            </Text>
-          </View>
-          <Text className="text-[10px] text-[#94A3B8]">{tip.readTime}</Text>
+          {tip.category && (
+            <View className="px-2 py-0.5 rounded-full bg-[#E8EFE9]">
+              <Text className="text-[10px] font-semibold text-[#6B8F71] uppercase">
+                {tip.category}
+              </Text>
+            </View>
+          )}
         </View>
 
-        <Text className="text-sm font-semibold text-[#0F172A] leading-5 mb-1">
+        <Text className="text-sm font-semibold text-[#0F172A] mb-1">
           {tip.title}
         </Text>
-        <Text className="text-xs text-[#64748B] leading-4" numberOfLines={2}>
-          {tip.body}
+
+        <Text className="text-xs text-[#64748B]" numberOfLines={2}>
+          {tip.description}
         </Text>
       </View>
 
@@ -257,6 +205,20 @@ function TipCard({ tip }: { tip: DailyTip }) {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const [tips, setTips] = useState<DailyTip[]>([]);
+
+  useEffect(() => {
+    const fetchTips = async () => {
+      try {
+        const data = await getDailyTips(3);
+        setTips(data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    fetchTips();
+  }, []);
 
   // Replace with useAuth() / context
   const user = {
@@ -333,13 +295,8 @@ export default function HomeScreen() {
         <View className="px-4 my-4">
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-base font-bold text-[#0F172A]">
-              Quick Log
+              Quick Access
             </Text>
-            <TouchableOpacity onPress={() => router.push("/log" as any)}>
-              <Text className="text-sm text-[#6B8F71] font-medium">
-                See all →
-              </Text>
-            </TouchableOpacity>
           </View>
 
           {/* 3-column grid */}
@@ -356,14 +313,27 @@ export default function HomeScreen() {
             <Text className="text-base font-bold text-[#0F172A]">
               Daily Tips
             </Text>
-            <TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push("/(protected)/Dailytips")}>
               <Text className="text-sm text-[#6B8F71] font-medium">More →</Text>
             </TouchableOpacity>
           </View>
 
-          {DAILY_TIPS.map((tip, i) => (
-            <TipCard key={i} tip={tip} />
-          ))}
+          {tips.length === 0 ? (
+            <View className="items-center justify-center py-10 px-6">
+              <Ionicons name="leaf-outline" size={28} color="#94A3B8" />
+              <Text className="text-base font-semibold text-[#0F172A] mt-3 mb-1">
+                No tips yet
+              </Text>
+              <Text className="text-sm text-[#64748B] text-center">
+                No tips available right now. Pull down to refresh.
+              </Text>
+            </View>
+          ) : (
+            tips.map((tip, i) => (
+              <TipCard key={i} tip={tip} />
+            ))
+          )}
         </View>
       </ScrollView>
     </View>

@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "@/config/superbase";
 import type { User } from "@supabase/supabase-js";
+import React, { createContext, useContext, useEffect, useState } from "react";
 
 interface AuthContextType {
   user: User | null;
@@ -30,28 +30,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     console.log("🔐 Setting up auth listener...");
+    let isMounted = true;
 
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      setLoading(false);
+      if (isMounted) {
+        setUser(session?.user ?? null);
+        setLoading(false);
+      }
     });
 
     // Listen for auth changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      console.log(
-        "🔐 Auth state changed:",
-        session?.user?.id || "Not logged in"
-      );
+      if (isMounted) {
+        console.log(
+          "🔐 Auth state changed:",
+          session?.user?.id || "Not logged in"
+        );
 
-      // Set user immediately
-      setUser(session?.user ?? null);
+        // Set user immediately
+        setUser(session?.user ?? null);
+      }
     });
 
     return () => {
       console.log("🔐 Cleaning up auth listener");
+      isMounted = false;
       subscription.unsubscribe();
     };
   }, []);
