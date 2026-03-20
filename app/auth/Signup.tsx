@@ -32,6 +32,7 @@ export default function Signup() {
 
   // Zustand store
   const setProfile = useOnboardingStore((state) => state.setProfile);
+  const setUserId = useOnboardingStore((state) => state.setUserId);
 
   function validate() {
     const newErrors: typeof errors = {};
@@ -72,6 +73,9 @@ export default function Signup() {
       // Sign up user
       const user = await signUp(fullName, emailOrPhone, password);
       console.log("✅ User signed up:", user.id);
+
+      // Store user ID for use in onboarding
+      setUserId(user.id);
 
       // Initialize onboarding store with user data
       setProfile({
