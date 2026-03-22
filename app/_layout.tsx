@@ -1,5 +1,5 @@
 import ScreenWrapper from "@/components/ui/ScreenWrapper";
-import { AuthProvider } from "@/context/authContent";
+import { AuthProvider } from "@/context/authContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 

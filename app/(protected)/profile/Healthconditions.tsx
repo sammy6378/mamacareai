@@ -1,8 +1,12 @@
-import type { BloodGroup, HealthConditions } from "@/components/types/all_types";
+import type {
+  BloodGroup,
+  HealthConditions,
+} from "@/components/types/all_types";
 import OnboardingHeader from "@/components/ui/OnboardingHeader";
 import SelectOption from "@/components/ui/Selectoption";
 import TagInput from "@/components/ui/TagInput";
-import { useAuth } from "@/context/authContent";
+import { useAuth } from "@/context/authContext";
+import { sendEmailVerification } from "@/services/authService";
 import { createProfile, saveHealthBackground } from "@/services/profileService";
 import { useOnboardingStore } from "@/store/onboarding";
 import { router } from "expo-router";
@@ -77,7 +81,8 @@ export default function HealthConditionsSetup() {
     preexisting_conditions: healthConditions.preexisting_conditions || [],
     allergies: healthConditions.allergies || [],
     blood_group: healthConditions.blood_group || null,
-    previous_pregnancy_conditions: healthConditions.previous_pregnancy_conditions || [],
+    previous_pregnancy_conditions:
+      healthConditions.previous_pregnancy_conditions || [],
   });
 
   const [errors, setErrors] = useState<
@@ -116,10 +121,16 @@ export default function HealthConditionsSetup() {
     setLoading(true);
     try {
       // Update Zustand store with health conditions
-      updateHealthConditions("preexisting_conditions", form.preexisting_conditions);
+      updateHealthConditions(
+        "preexisting_conditions",
+        form.preexisting_conditions,
+      );
       updateHealthConditions("allergies", form.allergies);
       updateHealthConditions("blood_group", form.blood_group);
-      updateHealthConditions("previous_pregnancy_conditions", form.previous_pregnancy_conditions);
+      updateHealthConditions(
+        "previous_pregnancy_conditions",
+        form.previous_pregnancy_conditions,
+      );
 
       console.log("✅ Health conditions saved to store");
 
@@ -148,7 +159,10 @@ export default function HealthConditionsSetup() {
       setDone(true);
     } catch (error: any) {
       console.error("Error finishing onboarding:", error);
-      Alert.alert("Error", error.message || "Failed to complete setup. Please try again.");
+      Alert.alert(
+        "Error",
+        error.message || "Failed to complete setup. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -183,7 +197,8 @@ export default function HealthConditionsSetup() {
             📧 Check your inbox
           </Text>
           <Text className="text-[#475569] text-xs text-center">
-            We&apos;ve sent a verification email. Click the link to confirm your account.
+            We&apos;ve sent a verification email. Click the link to confirm your
+            account.
           </Text>
         </View>
 

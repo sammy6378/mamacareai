@@ -1,6 +1,13 @@
-import type { SymptomLog, Symptoms, WaterIntake } from "@/components/types/all_types";
-import { useAuth } from "@/context/authContent";
-import { saveSymptomLog } from "@/services/symptomLogService";
+import type {
+  SymptomLog,
+  Symptoms,
+  WaterIntake,
+} from "@/components/types/all_types";
+import { useAuth } from "@/context/authContext";
+import {
+  getSymptomLogByDate,
+  saveSymptomLog,
+} from "@/services/symptomLogService";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";

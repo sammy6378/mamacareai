@@ -1,6 +1,6 @@
 import Input from "@/components/ui/Input";
-import { signUp } from "@/services/authService";
-import { useOnboardingStore } from "@/store/onboarding";
+import { authService } from "@/services/authService";
+import { useOnboardingStore } from "@/store/store";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -22,6 +22,7 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const setProfile = useOnboardingStore((s) => s.setProfile);
 
   const [errors, setErrors] = useState<{
     fullName?: string;
@@ -29,10 +30,6 @@ export default function Signup() {
     password?: string;
     confirmPassword?: string;
   }>({});
-
-  // Zustand store
-  const setProfile = useOnboardingStore((state) => state.setProfile);
-  const setUserId = useOnboardingStore((state) => state.setUserId);
 
   function validate() {
     const newErrors: typeof errors = {};
@@ -64,36 +61,36 @@ export default function Signup() {
   }
 
   async function handleCreateAccount() {
-    if (!validate()) {
-      return;
-    }
+    if (!validate()) return;
 
     setLoading(true);
     try {
-      // Sign up user
-      const user = await signUp(fullName, emailOrPhone, password);
-      console.log("✅ User signed up:", user.id);
-
-      // Store user ID for use in onboarding
-      setUserId(user.id);
-
-      // Initialize onboarding store with user data
-      setProfile({
-        email: user.email || emailOrPhone,
+      const { data, error } = await authService.signUp({
         full_name: fullName,
-        age: null,
-        phone: "",
-        location: "",
-        gender: "female",
-        phone_verified: false,
-        email_verified: false,
+        email: emailOrPhone,
+        password,
       });
 
-      // Navigate to profile setup
+      if (error) {
+        Alert.alert(
+          "Signup Failed",
+          error || "Failed to create account.",
+        );
+        return;
+      }
+
+      // seed the store with what we already know — no need to re-type on step 1
+      setProfile({
+        email: data!.user!.email!,
+        full_name: fullName,
+      });
+
       router.replace("/(protected)/profile/Profiledata");
     } catch (error: any) {
-      console.error("Signup error:", error);
-      Alert.alert("Signup Failed", error.message || "Failed to create account. Please try again.");
+      Alert.alert(
+        "Signup Failed",
+        error.message || "Something went wrong. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
