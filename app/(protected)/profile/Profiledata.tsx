@@ -1,12 +1,18 @@
-import type { UserProfile } from "@/components/types/all_types";
+// app/(protected)/onboarding/profile.tsx
+
+import { useOnboardingStore } from "@/store/store";
+import {
+  UserProfileInput,
+  UserProfileSchema,
+} from "@/lib/validations";
+import { updateProfile } from "@/services/profileService";
+import { useAuth } from "@/context/authContext";
 import Input from "@/components/ui/Input";
 import OnboardingHeader from "@/components/ui/OnboardingHeader";
-import { useAuth } from "@/context/authContent";
-import { updateProfile } from "@/services/profileService";
-import { useOnboardingStore } from "@/store/onboarding";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, Controller } from "react-hook-form";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -20,80 +26,63 @@ import {
 
 export default function ProfileSetup() {
   const { user } = useAuth();
-  const {
-    profile,
-    updateProfile: updateStoreProfile,
-  } = useOnboardingStore();
 
-  const [form, setForm] = useState<Omit<UserProfile, "email" | "full_name">>({
-    age: profile.age || null,
-    phone: profile.phone || "",
-    location: profile.location || "",
-    gender: profile.gender || "female",
-    phone_verified: profile.phone_verified || false,
-    email_verified: profile.email_verified || false,
+  // pull draft + setter from store
+  const draft = useOnboardingStore((s) => s.profile);
+  const setProfile = useOnboardingStore((s) => s.setProfile);
+  const goNext = useOnboardingStore((s) => s.goNext);
+
+  // read-only values from Supabase auth
+  const email = user?.email ?? "";
+  const fullName = user?.user_metadata?.full_name ?? "";
+
+  // ── Form ────────────────────────────────────────────────────────
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<UserProfileInput>({
+    resolver: zodResolver(UserProfileSchema),
+    defaultValues: {
+      email,
+      full_name: fullName,
+      age: draft.age ?? undefined,
+      phone: draft.phone ?? "",
+      location: draft.location ?? "",
+      gender: draft.gender ?? "female",
+    },
   });
 
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof typeof form, string>>
-  >({});
-
-  const [loading, setLoading] = useState(false);
-
-  function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setErrors((prev) => ({ ...prev, [key]: undefined }));
-  }
-
-  function validate() {
-    const e: typeof errors = {};
-    if (!form.age || form.age < 10 || form.age > 65)
-      e.age = "Please enter a valid age (10–65).";
-    if (!form.phone.trim()) e.phone = "Phone number is required.";
-    if (!form.location.trim()) e.location = "Location is required.";
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  }
-
-  async function handleNext() {
-    if (!validate()) {
-      return;
-    }
-
-    setLoading(true);
+  // ── Submit ───────────────────────────────────────────────────────
+  const onSubmit = async (data: UserProfileInput) => {
     try {
-      // Update Zustand store
-      updateStoreProfile("age", form.age);
-      updateStoreProfile("phone", form.phone);
-      updateStoreProfile("location", form.location);
-      updateStoreProfile("gender", form.gender);
+      // 1. persist to store so next screens can access it
+      setProfile(data);
 
-      // Update profile in Supabase (only if user exists)
+      // 2. write step 1 to Supabase immediately
       if (user?.id) {
         await updateProfile(user.id, {
-          age: form.age,
-          phone: form.phone,
-          location: form.location,
-          gender: form.gender,
-          phone_verified: form.phone_verified,
-          email_verified: form.email_verified,
+          age: data.age,
+          phone: data.phone,
+          location: data.location,
+          gender: data.gender,
+          email: "",
+          full_name: ""
         });
-        console.log("✅ Profile updated in Supabase");
       }
 
-      // Navigate to next step
-      router.replace("/(protected)/profile/pregnancyJourney");
-    } catch (error: any) {
-      console.error("Error updating profile:", error);
-      Alert.alert("Error", error.message || "Failed to save profile. Please try again.");
-    } finally {
-      setLoading(false);
+      // 3. advance store step + navigate
+      goNext();
+      router.push("/(protected)/profile/pregnancyJourney");
+    } catch (err: any) {
+      Alert.alert(
+        "Error",
+        err.message ?? "Failed to save profile. Please try again.",
+      );
     }
-  }
+  };
 
-  const email = user?.email || profile.email || "";
-  const fullName = user?.user_metadata?.full_name || profile.full_name || "";
-
+  // ── UI ───────────────────────────────────────────────────────────
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-background"
@@ -111,7 +100,7 @@ export default function ProfileSetup() {
             subtitle="Help us personalise your MamaCare experience."
           />
 
-          {/* Read-only fields from signup */}
+          {/* ── Read-only: Full Name ─────────────────────────────── */}
           <View className="mb-5">
             <Text className="text-sm font-medium text-[#0F172A] mb-2">
               Full Name
@@ -124,7 +113,7 @@ export default function ProfileSetup() {
             </View>
           </View>
 
-          {/* Email + verified badge */}
+          {/* ── Read-only: Email ─────────────────────────────────── */}
           <View className="mb-5">
             <Text className="text-sm font-medium text-[#0F172A] mb-2">
               Email Address
@@ -135,47 +124,69 @@ export default function ProfileSetup() {
             </View>
           </View>
 
-          {/* Age */}
-          <Input
-            label="Age"
-            placeholder="e.g. 28"
-            keyboardType="number-pad"
-            value={form.age !== null ? String(form.age) : ""}
-            onChangeText={(v) => set("age", v ? parseInt(v, 10) : null)}
-            error={errors.age}
+          {/* ── Age ─────────────────────────────────────────────── */}
+          <Controller
+            control={control}
+            name="age"
+            render={({ field: { onChange, value } }) => (
+              <Input
+                label="Age"
+                placeholder="e.g. 28"
+                keyboardType="number-pad"
+                value={value !== undefined ? String(value) : ""}
+                onChangeText={(v) => onChange(v ? parseInt(v, 10) : undefined)}
+                error={errors.age?.message}
+              />
+            )}
           />
 
-          {/* Phone */}
-          <Input
-            label="Phone Number"
-            placeholder="+254 712 345 678"
-            keyboardType="phone-pad"
-            value={form.phone}
-            onChangeText={(v) => set("phone", v)}
-            error={errors.phone}
+          {/* ── Phone ───────────────────────────────────────────── */}
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Input
+                label="Phone Number"
+                placeholder="+254 712 345 678"
+                keyboardType="phone-pad"
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={errors.phone?.message}
+              />
+            )}
           />
 
-          {/* Location */}
-          <Input
-            label="Location"
-            placeholder="e.g. Nairobi, Kenya"
-            value={form.location}
-            onChangeText={(v) => set("location", v)}
-            icon="location-outline"
-            error={errors.location}
+          {/* ── Location ────────────────────────────────────────── */}
+          <Controller
+            control={control}
+            name="location"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Input
+                label="Location"
+                placeholder="e.g. Nairobi, Kenya"
+                icon="location-outline"
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={errors.location?.message}
+              />
+            )}
           />
 
-          {/* Next */}
+          {/* ── Continue ────────────────────────────────────────── */}
           <TouchableOpacity
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
             activeOpacity={0.85}
-            onPress={handleNext}
-            disabled={loading}
+            onPress={handleSubmit(onSubmit)}
+            disabled={isSubmitting}
           >
-            {loading ? (
+            {isSubmitting ? (
               <ActivityIndicator color="white" />
             ) : (
-              <Text className="text-white text-lg font-semibold">Continue →</Text>
+              <Text className="text-white text-lg font-semibold">
+                Continue →
+              </Text>
             )}
           </TouchableOpacity>
         </View>

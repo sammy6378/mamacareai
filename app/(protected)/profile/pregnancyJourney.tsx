@@ -1,26 +1,29 @@
-import { PregnancyJourney, PregnancyStage, Trimester } from "@/components/types/all_types";
+import {
+  PregnancyJourneySchema,
+  PregnancyJourneyInput,
+} from "@/lib/validations";
 import Input from "@/components/ui/Input";
 import OnboardingHeader from "@/components/ui/OnboardingHeader";
 import SelectOption from "@/components/ui/Selectoption";
-import { useAuth } from "@/context/authContent";
-import { useOnboardingStore } from "@/store/onboarding";
+import { useOnboardingStore } from "@/store/store";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    Switch,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Constants ─────────────────────────────────────────────────────
 
 const STAGE_OPTIONS = [
   { label: "🌱 Trying to Conceive", value: "trying_to_conceive" },
@@ -35,83 +38,36 @@ const TRIMESTER_OPTIONS = [
   { label: "3rd Trimester", value: "third" },
 ];
 
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen ────────────────────────────────────────────────────────
 
 export default function PregnancyJourneySetup() {
-  const { user } = useAuth();
-  const {
-    pregnancyJourney,
-    updatePregnancyJourney,
-  } = useOnboardingStore();
-
-  const [form, setForm] = useState<PregnancyJourney>({
-    total_pregnancies: pregnancyJourney.total_pregnancies || null,
-    pregnancy_stage: pregnancyJourney.pregnancy_stage || null,
-    trimester: pregnancyJourney.trimester || null,
-    due_date: pregnancyJourney.due_date || null,
-    first_pregnancy: pregnancyJourney.first_pregnancy || false,
-    current_week_of_pregnancy: pregnancyJourney.current_week_of_pregnancy || null,
-  });
+  const { pregnancyJourney, setPregnancyJourney, goNext, goBack } =
+    useOnboardingStore();
 
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof PregnancyJourney, string>>
-  >({});
-  const [loading, setLoading] = useState(false);
 
-  function set<K extends keyof PregnancyJourney>(
-    key: K,
-    value: PregnancyJourney[K],
-  ) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setErrors((prev) => ({ ...prev, [key]: undefined }));
-  }
+  const {
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<PregnancyJourneyInput>({
+    resolver: zodResolver(PregnancyJourneySchema),
+    defaultValues: {
+      pregnancy_stage: pregnancyJourney.pregnancy_stage ?? null,
+      total_pregnancies: pregnancyJourney.total_pregnancies ?? null,
+      first_pregnancy: pregnancyJourney.first_pregnancy ?? false,
+      trimester: pregnancyJourney.trimester ?? null,
+      due_date: pregnancyJourney.due_date ?? null,
+      current_week_of_pregnancy:
+        pregnancyJourney.current_week_of_pregnancy ?? null,
+    },
+  });
 
-  const isPregnant = form.pregnancy_stage === "pregnant";
-
-  function validate() {
-    const e: typeof errors = {};
-    if (!form.pregnancy_stage)
-      e.pregnancy_stage = "Please select your current stage.";
-    if (form.total_pregnancies !== null && form.total_pregnancies < 0)
-      e.total_pregnancies = "Cannot be negative.";
-    if (isPregnant) {
-      if (!form.trimester) e.trimester = "Please select a trimester.";
-      if (
-        form.current_week_of_pregnancy !== null &&
-        (form.current_week_of_pregnancy < 1 ||
-          form.current_week_of_pregnancy > 42)
-      )
-        e.current_week_of_pregnancy = "Week must be between 1 and 42.";
-    }
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  }
-
-  async function handleNext() {
-    if (!validate()) {
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Update Zustand store with pregnancy journey data
-      updatePregnancyJourney("total_pregnancies", form.total_pregnancies);
-      updatePregnancyJourney("pregnancy_stage", form.pregnancy_stage);
-      updatePregnancyJourney("trimester", form.trimester);
-      updatePregnancyJourney("due_date", form.due_date);
-      updatePregnancyJourney("first_pregnancy", form.first_pregnancy);
-      updatePregnancyJourney("current_week_of_pregnancy", form.current_week_of_pregnancy);
-
-      console.log("✅ Pregnancy journey saved to store");
-      router.push("/(protected)/profile/Dietarypreferences");
-    } catch (error: any) {
-      console.error("Error saving pregnancy journey:", error);
-      Alert.alert("Error", error.message || "Failed to save pregnancy journey. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  // watch pregnancy_stage to conditionally show pregnant-only fields
+  const pregnancyStage = watch("pregnancy_stage");
+  const isPregnant = pregnancyStage === "pregnant";
 
   function formatDate(iso: string | null) {
     if (!iso) return "";
@@ -120,6 +76,12 @@ export default function PregnancyJourneySetup() {
       month: "long",
       year: "numeric",
     });
+  }
+
+  function onSubmit(data: PregnancyJourneyInput) {
+    setPregnancyJourney(data); // persist validated data to store
+    goNext();
+    router.push("/(protected)/profile/Dietarypreferences");
   }
 
   return (
@@ -139,144 +101,184 @@ export default function PregnancyJourneySetup() {
             subtitle="This helps us tailor advice to your current stage."
           />
 
-          {/* Pregnancy stage */}
-          <SelectOption
-            label="Current Stage"
-            options={STAGE_OPTIONS}
-            selected={form.pregnancy_stage}
-            onSelect={(v) => {
-              set("pregnancy_stage", v as PregnancyStage);
-              // reset pregnancy-specific fields when stage changes
-              if (v !== "pregnant") {
-                set("trimester", null);
-                set("due_date", null);
-                set("current_week_of_pregnancy", null);
-              }
-            }}
-            error={errors.pregnancy_stage}
+          {/* ── Pregnancy stage ─────────────────────────────────── */}
+          <Controller
+            control={control}
+            name="pregnancy_stage"
+            render={({ field: { value, onChange } }) => (
+              <SelectOption
+                label="Current Stage"
+                options={STAGE_OPTIONS}
+                selected={value}
+                onSelect={(v) => {
+                  onChange(v);
+                  // clear pregnant-only fields when stage changes
+                  if (v !== "pregnant") {
+                    setValue("trimester", null);
+                    setValue("due_date", null);
+                    setValue("current_week_of_pregnancy", null);
+                  }
+                }}
+                error={errors.pregnancy_stage?.message}
+              />
+            )}
           />
 
-          {/* First pregnancy toggle */}
-          <View className="flex-row items-center justify-between bg-[#F8F7F4] border border-[#E2E0DA] rounded-xl px-4 py-4 mb-5">
-            <View className="flex-1 mr-3">
-              <Text className="text-sm font-medium text-[#0F172A]">
-                Is this your first pregnancy?
-              </Text>
-              <Text className="text-xs text-[#94A3B8] mt-0.5">
-                Helps us provide first-time guidance
-              </Text>
-            </View>
-            <Switch
-              value={form.first_pregnancy}
-              onValueChange={(v) => set("first_pregnancy", v)}
-              trackColor={{ false: "#E2E0DA", true: "#6B8F71" }}
-              thumbColor="#fff"
-            />
-          </View>
-
-          {/* Total pregnancies */}
-          <Input
-            label="Total Pregnancies (including current)"
-            placeholder="e.g. 1"
-            keyboardType="number-pad"
-            value={
-              form.total_pregnancies !== null
-                ? String(form.total_pregnancies)
-                : ""
-            }
-            onChangeText={(v) =>
-              set("total_pregnancies", v ? parseInt(v, 10) : null)
-            }
-            error={errors.total_pregnancies}
+          {/* ── First pregnancy toggle ───────────────────────────── */}
+          <Controller
+            control={control}
+            name="first_pregnancy"
+            render={({ field: { value, onChange } }) => (
+              <View className="flex-row items-center justify-between bg-[#F8F7F4] border border-[#E2E0DA] rounded-xl px-4 py-4 mb-5">
+                <View className="flex-1 mr-3">
+                  <Text className="text-sm font-medium text-[#0F172A]">
+                    Is this your first pregnancy?
+                  </Text>
+                  <Text className="text-xs text-[#94A3B8] mt-0.5">
+                    Helps us provide first-time guidance
+                  </Text>
+                </View>
+                <Switch
+                  value={value ?? false}
+                  onValueChange={onChange}
+                  trackColor={{ false: "#E2E0DA", true: "#6B8F71" }}
+                  thumbColor="#fff"
+                />
+              </View>
+            )}
           />
 
-          {/* Pregnant-only fields */}
+          {/* ── Total pregnancies ────────────────────────────────── */}
+          <Controller
+            control={control}
+            name="total_pregnancies"
+            render={({ field: { value, onChange } }) => (
+              <Input
+                label="Total Pregnancies (including current)"
+                placeholder="e.g. 1"
+                keyboardType="number-pad"
+                value={
+                  value !== null && value !== undefined ? String(value) : ""
+                }
+                onChangeText={(v) => onChange(v ? parseInt(v, 10) : null)}
+                error={errors.total_pregnancies?.message}
+              />
+            )}
+          />
+
+          {/* ── Pregnant-only fields ─────────────────────────────── */}
           {isPregnant && (
             <>
               {/* Trimester */}
-              <SelectOption
-                label="Trimester"
-                options={TRIMESTER_OPTIONS}
-                selected={form.trimester}
-                onSelect={(v) => set("trimester", v as Trimester)}
-                error={errors.trimester}
+              <Controller
+                control={control}
+                name="trimester"
+                render={({ field: { value, onChange } }) => (
+                  <SelectOption
+                    label="Trimester"
+                    options={TRIMESTER_OPTIONS}
+                    selected={value}
+                    onSelect={onChange}
+                    error={errors.trimester?.message}
+                  />
+                )}
               />
 
               {/* Current week */}
-              <Input
-                label="Current Week of Pregnancy"
-                placeholder="e.g. 20"
-                keyboardType="number-pad"
-                value={
-                  form.current_week_of_pregnancy !== null
-                    ? String(form.current_week_of_pregnancy)
-                    : ""
-                }
-                onChangeText={(v) =>
-                  set("current_week_of_pregnancy", v ? parseInt(v, 10) : null)
-                }
-                error={errors.current_week_of_pregnancy}
+              <Controller
+                control={control}
+                name="current_week_of_pregnancy"
+                render={({ field: { value, onChange } }) => (
+                  <Input
+                    label="Current Week of Pregnancy"
+                    placeholder="e.g. 20"
+                    keyboardType="number-pad"
+                    value={
+                      value !== null && value !== undefined ? String(value) : ""
+                    }
+                    onChangeText={(v) => onChange(v ? parseInt(v, 10) : null)}
+                    error={errors.current_week_of_pregnancy?.message}
+                  />
+                )}
               />
 
               {/* Due date picker */}
-              <View className="mb-5">
-                <Text className="text-sm font-medium text-[#0F172A] mb-1">
-                  Due Date
-                </Text>
-                <TouchableOpacity
-                  className="flex-row items-center bg-[#F8F7F4] border border-[#E2E0DA] rounded-xl px-4 h-14"
-                  onPress={() => setShowDatePicker(true)}
-                  activeOpacity={0.75}
-                >
-                  <Text
-                    className={`flex-1 text-base ${
-                      form.due_date ? "text-[#0F172A]" : "text-[#94A3B8]"
-                    }`}
-                  >
-                    {form.due_date
-                      ? formatDate(form.due_date)
-                      : "Select due date"}
-                  </Text>
-                  <Ionicons name="calendar-outline" size={20} color="#94A3B8" />
-                </TouchableOpacity>
+              <Controller
+                control={control}
+                name="due_date"
+                render={({ field: { value, onChange } }) => (
+                  <View className="mb-5">
+                    <Text className="text-sm font-medium text-[#0F172A] mb-1">
+                      Due Date
+                    </Text>
+                    <TouchableOpacity
+                      className="flex-row items-center bg-[#F8F7F4] border border-[#E2E0DA] rounded-xl px-4 h-14"
+                      onPress={() => setShowDatePicker(true)}
+                      activeOpacity={0.75}
+                    >
+                      <Text
+                        className={`flex-1 text-base ${
+                          value ? "text-[#0F172A]" : "text-[#94A3B8]"
+                        }`}
+                      >
+                        {value ? formatDate(value) : "Select due date"}
+                      </Text>
+                      <Ionicons
+                        name="calendar-outline"
+                        size={20}
+                        color="#94A3B8"
+                      />
+                    </TouchableOpacity>
 
-                {showDatePicker && (
-                  <DateTimePicker
-                    value={form.due_date ? new Date(form.due_date) : new Date()}
-                    mode="date"
-                    minimumDate={new Date()}
-                    onChange={(_, date) => {
-                      setShowDatePicker(false);
-                      if (date)
-                        set("due_date", date.toISOString().split("T")[0]);
-                    }}
-                  />
+                    {errors.due_date && (
+                      <Text className="text-red-500 text-xs mt-1">
+                        {errors.due_date.message}
+                      </Text>
+                    )}
+
+                    {showDatePicker && (
+                      <DateTimePicker
+                        value={value ? new Date(value) : new Date()}
+                        mode="date"
+                        minimumDate={new Date()}
+                        onChange={(_, date) => {
+                          setShowDatePicker(false);
+                          if (date) onChange(date.toISOString().split("T")[0]);
+                        }}
+                      />
+                    )}
+                  </View>
                 )}
-              </View>
+              />
             </>
           )}
 
-          {/* Next */}
+          {/* ── Continue ─────────────────────────────────────────── */}
           <TouchableOpacity
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
             activeOpacity={0.85}
-            onPress={handleNext}
-            disabled={loading}
+            onPress={handleSubmit(onSubmit)}
+            disabled={isSubmitting}
           >
-            {loading ? (
+            {isSubmitting ? (
               <ActivityIndicator color="white" />
             ) : (
-              <Text className="text-white text-lg font-semibold">Continue →</Text>
+              <Text className="text-white text-lg font-semibold">
+                Continue →
+              </Text>
             )}
           </TouchableOpacity>
 
-          {/* Skip */}
+          {/* ── Back ─────────────────────────────────────────────── */}
           <TouchableOpacity
             className="items-center mt-4"
-            onPress={() => router.push("/(protected)/profile/Profiledata")}
-            disabled={loading}
+            onPress={() => {
+              goBack();
+              router.back();
+            }}
+            disabled={isSubmitting}
           >
-            <Text className="text-[#94A3B8] text-sm">Skip for now</Text>
+            <Text className="text-[#94A3B8] text-sm">← Back</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

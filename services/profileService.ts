@@ -1,194 +1,30 @@
-import type {
-    HealthBackground,
-    UserProfile
-} from "@/components/types/all_types";
+import { ProfileRow } from "@/components/types/all_types";
 import { supabase } from "@/config/superbase";
+import type {
+  UserProfileInput,
+  PregnancyJourneyInput,
+  DietaryPreferencesInput,
+  HealthConditionsInput
+} from "@/lib/validations";
 
-/**
- * Creates a user profile in the `profiles` table
- * Called immediately after user signs up
- * Note: If the table doesn't exist, this fails silently to allow signup to continue
- */
-export const createProfile = async (
-  userId: string,
-  userData: {
-    email: string;
-    full_name: string;
-    age?: number | null;
-    phone?: string;
-    location?: string;
-    gender?: string;
-  },
-): Promise<UserProfile | null> => {
-  try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .insert({
-        id: userId,
-        email: userData.email,
-        full_name: userData.full_name,
-        age: userData.age || null,
-        phone: userData.phone || "",
-        location: userData.location || "",
-        gender: userData.gender || "female",
-        phone_verified: false,
-        email_verified: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
+// ══════════════════════════════════════════════════════════════════
+// RETURN TYPE
+// Every function returns { data, error } — no throwing, caller decides
+// ══════════════════════════════════════════════════════════════════
 
-    if (error) {
-      // If table doesn't exist, log warning but don't throw
-      if (error.message.includes("schema cache")) {
-        console.warn("⚠️ Profiles table not found. Create it in Supabase SQL editor:", error.message);
-        return null;
-      }
-      throw error;
-    }
+type ServiceResult<T> = Promise<{ data: T | null; error: string | null }>;
 
-    console.log("✅ Profile created successfully");
-    return data as UserProfile;
-  } catch (error: any) {
-    console.error("Error creating profile:", error);
-    // Don't throw - let signup continue even if profile creation fails
-    return null;
-  }
-};
+function handleError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return "An unexpected error occurred";
+}
 
-/**
- * Updates an existing user profile
- */
-export const updateProfile = async (
-  userId: string,
-  profileData: Partial<Omit<UserProfile, "email" | "full_name">>,
-): Promise<UserProfile> => {
-  try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .update({
-        ...profileData,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", userId)
-      .select()
-      .single();
+// ══════════════════════════════════════════════════════════════════
+// GET PROFILE
+// Called on app boot to hydrate the store
+// ══════════════════════════════════════════════════════════════════
 
-    if (error) {
-      throw error;
-    }
-
-    return data as UserProfile;
-  } catch (error: any) {
-    console.error("Error updating profile:", error);
-    throw new Error(error.message || "Failed to update profile");
-  }
-};
-
-/**
- * Saves health background data to the `health_background` table
- * This includes pregnancy journey, dietary preferences, and health conditions
- * Note: If the table doesn't exist, this logs a warning but doesn't fail
- */
-export const saveHealthBackground = async (
-  userId: string,
-  healthBackground: Omit<HealthBackground, "profile">,
-): Promise<any> => {
-  try {
-    const { data, error } = await supabase
-      .from("health_background")
-      .insert({
-        id: userId,
-        pregnancy_journey: healthBackground.pregnancy_journey,
-        dietary_preferences: healthBackground.dietary_preferences,
-        health_conditions: healthBackground.health_conditions,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (error) {
-      // If table doesn't exist, log warning but don't throw
-      if (error.message.includes("schema cache") || error.message.includes("does not exist")) {
-        console.warn("⚠️ Health background table not found. Create it in Supabase SQL editor:", error.message);
-        return null;
-      }
-      throw error;
-    }
-
-    console.log("✅ Health background saved successfully");
-    return data;
-  } catch (error: any) {
-    console.error("Error saving health background:", error);
-    // Don't throw - let the process continue
-    return null;
-  }
-};
-
-/**
- * Updates existing health background data
- */
-export const updateHealthBackground = async (
-  userId: string,
-  healthBackground: Partial<Omit<HealthBackground, "profile">>,
-): Promise<any> => {
-  try {
-    const { data, error } = await supabase
-      .from("health_background")
-      .update({
-        ...healthBackground,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", userId)
-      .select()
-      .single();
-
-    if (error) {
-      // If table doesn't exist, log warning but don't throw
-      if (error.message.includes("schema cache") || error.message.includes("does not exist")) {
-        console.warn("⚠️ Health background table not found:", error.message);
-        return null;
-      }
-      throw error;
-    }
-
-    return data;
-  } catch (error: any) {
-    console.error("Error updating health background:", error);
-    // Don't throw - let the process continue
-    return null;
-  }
-};
-
-/**
- * Fetches user's health background
- */
-export const getHealthBackground = async (userId: string): Promise<any> => {
-  try {
-    const { data, error } = await supabase
-      .from("health_background")
-      .select("*")
-      .eq("id", userId)
-      .single();
-
-    if (error && error.code !== "PGRST116") {
-      // PGRST116 = no rows found, which is fine
-      throw error;
-    }
-
-    return data || null;
-  } catch (error: any) {
-    console.error("Error fetching health background:", error);
-    throw new Error(error.message || "Failed to fetch health background");
-  }
-};
-
-/**
- * Fetches complete user profile data
- */
-export const getProfile = async (userId: string): Promise<UserProfile | null> => {
+export async function getProfile(userId: string): ServiceResult<ProfileRow> {
   try {
     const { data, error } = await supabase
       .from("profiles")
@@ -196,13 +32,151 @@ export const getProfile = async (userId: string): Promise<UserProfile | null> =>
       .eq("id", userId)
       .single();
 
-    if (error && error.code !== "PGRST116") {
-      throw error;
-    }
-
-    return data as UserProfile | null;
-  } catch (error: any) {
-    console.error("Error fetching profile:", error);
-    throw new Error(error.message || "Failed to fetch profile");
+    if (error) return { data: null, error: error.message };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: handleError(err) };
   }
-};
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STEP 1 — Update core profile
+// ══════════════════════════════════════════════════════════════════
+
+export async function updateProfile(
+  userId: string,
+  input: UserProfileInput,
+): ServiceResult<ProfileRow> {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({
+        age: input.age,
+        phone: input.phone,
+        location: input.location,
+        gender: input.gender,
+        onboarding_step: 2, // advance step tracker
+      })
+      .eq("id", userId)
+      .select()
+      .single();
+
+    if (error) return { data: null, error: error.message };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: handleError(err) };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STEP 2 — Update pregnancy journey
+// ══════════════════════════════════════════════════════════════════
+
+export async function updatePregnancyJourney(
+  userId: string,
+  input: PregnancyJourneyInput,
+): ServiceResult<ProfileRow> {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({
+        total_pregnancies: input.total_pregnancies,
+        pregnancy_stage: input.pregnancy_stage,
+        trimester: input.trimester,
+        due_date: input.due_date,
+        first_pregnancy: input.first_pregnancy,
+        current_week_of_pregnancy: input.current_week_of_pregnancy,
+        onboarding_step: 3,
+      })
+      .eq("id", userId)
+      .select()
+      .single();
+
+    if (error) return { data: null, error: error.message };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: handleError(err) };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STEP 3 — Update dietary preferences
+// ══════════════════════════════════════════════════════════════════
+
+export async function updateDietaryPreferences(
+  userId: string,
+  input: DietaryPreferencesInput,
+): ServiceResult<ProfileRow> {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({
+        diet_type: input.diet_type,
+        food_restrictions: input.food_restrictions,
+        food_allergies: input.food_allergies,
+        water_intake: input.water_intake,
+        onboarding_step: 4,
+      })
+      .eq("id", userId)
+      .select()
+      .single();
+
+    if (error) return { data: null, error: error.message };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: handleError(err) };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STEP 4 — Update health conditions + mark onboarding complete
+// ══════════════════════════════════════════════════════════════════
+
+export async function updateHealthConditions(
+  userId: string,
+  input: HealthConditionsInput,
+): ServiceResult<ProfileRow> {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({
+        preexisting_conditions: input.preexisting_conditions,
+        allergies: input.allergies,
+        blood_group: input.blood_group,
+        previous_pregnancy_conditions: input.previous_pregnancy_conditions,
+        onboarding_step: 4,
+        onboarding_completed: true, // ← final step, flip the flag
+      })
+      .eq("id", userId)
+      .select()
+      .single();
+
+    if (error) return { data: null, error: error.message };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: handleError(err) };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// PHONE VERIFICATION — update phone_verified flag
+// Call this after your OTP flow confirms the number
+// ══════════════════════════════════════════════════════════════════
+
+export async function markPhoneVerified(
+  userId: string,
+): ServiceResult<ProfileRow> {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({ phone_verified: true })
+      .eq("id", userId)
+      .select()
+      .single();
+
+    if (error) return { data: null, error: error.message };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: handleError(err) };
+  }
+}
