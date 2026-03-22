@@ -1,14 +1,10 @@
-import type {
-  BloodGroup,
-  HealthConditions,
-} from "@/components/types/all_types";
+import type { HealthConditionsInput } from "@/lib/validations";
 import OnboardingHeader from "@/components/ui/OnboardingHeader";
 import SelectOption from "@/components/ui/Selectoption";
 import TagInput from "@/components/ui/TagInput";
 import { useAuth } from "@/context/authContext";
-import { sendEmailVerification } from "@/services/authService";
-import { createProfile, saveHealthBackground } from "@/services/profileService";
-import { useOnboardingStore } from "@/store/onboarding";
+import { updateHealthConditions } from "@/services/profileService";
+import { useHealthDraft, useOnboardingStore } from "@/store/store";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -65,35 +61,26 @@ const COMMON_ALLERGIES = [
   "Contrast Dye",
 ];
 
-export default function HealthConditionsSetup() {
+export default function HealthConditionsScreen() {
   const { user } = useAuth();
-  console.log("user id", user?.id);
-  const {
-    userId: storeUserId,
-    healthConditions,
-    updateHealthConditions,
-    pregnancyJourney,
-    dietaryPreferences,
-    profile,
-  } = useOnboardingStore();
+  const draft = useHealthDraft(); // persisted draft
+  const { setHealthConditions, goNext } = useOnboardingStore();
 
-  const [form, setForm] = useState<HealthConditions>({
-    preexisting_conditions: healthConditions.preexisting_conditions || [],
-    allergies: healthConditions.allergies || [],
-    blood_group: healthConditions.blood_group || null,
-    previous_pregnancy_conditions:
-      healthConditions.previous_pregnancy_conditions || [],
+  const [form, setForm] = useState<HealthConditionsInput>({
+    preexisting_conditions: draft.preexisting_conditions ?? [],
+    allergies: draft.allergies ?? [],
+    blood_group: draft.blood_group ?? null,
+    previous_pregnancy_conditions: draft.previous_pregnancy_conditions ?? [],
   });
 
   const [errors, setErrors] = useState<
-    Partial<Record<keyof HealthConditions, string>>
+    Partial<Record<keyof HealthConditionsInput, string>>
   >({});
-  const [done, setDone] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function set<K extends keyof HealthConditions>(
+  function set<K extends keyof HealthConditionsInput>(
     key: K,
-    value: HealthConditions[K],
+    value: HealthConditionsInput[K],
   ) {
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
@@ -106,125 +93,44 @@ export default function HealthConditionsSetup() {
     return Object.keys(e).length === 0;
   }
 
-  async function handleFinish() {
+  async function onSubmit() {
     if (!validate()) {
       return;
     }
-// Use user ID from auth context or fallback to Zustand store
-    // const userId = user?.id || storeUserId;
- 
+
     if (!user?.id) {
       Alert.alert("Error", "User not authenticated. Please sign in again.");
       return;
     }
 
-    setLoading(true);
+    setIsSubmitting(true);
     try {
-      // Update Zustand store with health conditions
-      updateHealthConditions(
-        "preexisting_conditions",
-        form.preexisting_conditions,
-      );
-      updateHealthConditions("allergies", form.allergies);
-      updateHealthConditions("blood_group", form.blood_group);
-      updateHealthConditions(
-        "previous_pregnancy_conditions",
-        form.previous_pregnancy_conditions,
-      );
+      // Save to store + localStorage
+      setHealthConditions(form);
 
-      console.log("✅ Health conditions saved to store");
+      // Save step 4 to Supabase
+      const result = await updateHealthConditions(user.id, form);
+      if (result.error) {
+        throw new Error(result.error);
+      }
 
-      // Create profile from all collected data (FINAL STEP)
-      const profileData = {
-        email: user?.email || profile.email || "",
-        full_name: user?.user_metadata?.full_name || profile.full_name || "",
-        age: profile.age || null,
-        phone: profile.phone || "",
-        location: profile.location || "",
-        gender: profile.gender || "female",
-      };
+      console.log("✅ Health conditions saved to Supabase");
 
-      await createProfile(user.id, profileData);
-      console.log("✅ Profile created and saved to Supabase");
-
-      // Save health background to Supabase
-      await saveHealthBackground(user?.id, {
-        pregnancy_journey: pregnancyJourney as any,
-        dietary_preferences: dietaryPreferences as any,
-        health_conditions: form,
-      });
-
-      console.log("✅ Health background saved to Supabase"); 
-      // Show success screen
-      setDone(true);
+      // Advance store step + navigate
+      goNext();
+      router.push("/(protected)/(tabs)/home");
     } catch (error: any) {
-      console.error("Error finishing onboarding:", error);
+      console.error("Error saving health conditions:", error);
       Alert.alert(
         "Error",
-        error.message || "Failed to complete setup. Please try again.",
+        error.message ?? "Failed to save health conditions. Please try again.",
       );
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
   }
 
-  // ── All done! ───────────────────────────────────────────────────────────────
-  if (done) {
-    return (
-      <View className="flex-1 bg-background px-4 pt-14 items-center justify-center">
-        {/* Header (no back) */}
-        <View className="absolute top-14 left-6 right-6 flex-row justify-center">
-          <Text className="text-lg font-semibold text-[#0F172A]">
-            MamaCare AI
-          </Text>
-        </View>
-
-        {/* Celebration badge */}
-        <View className="w-28 h-28 rounded-full bg-[#E8EFE9] items-center justify-center mb-8">
-          <Text style={{ fontSize: 52 }}>🌿</Text>
-        </View>
-
-        <Text className="text-3xl font-bold text-[#0F172A] text-center mb-3">
-          You&apos;re All Set!
-        </Text>
-        <Text className="text-[#475569] text-center text-base leading-6 mb-10">
-          Your profile and health background are{"\n"}saved. MamaCare AI is now
-          personalised{"\n"}just for you and your little one.
-        </Text>
-
-        <View className="bg-[#E8EFE9] rounded-xl px-4 py-3 mb-8">
-          <Text className="text-[#6B8F71] text-xs font-semibold text-center mb-1">
-            📧 Check your inbox
-          </Text>
-          <Text className="text-[#475569] text-xs text-center">
-            We&apos;ve sent a verification email. Click the link to confirm your
-            account.
-          </Text>
-        </View>
-
-        {/* Progress summary pills */}
-        <View className="flex-row flex-wrap justify-center gap-2 mb-10">
-          {["Profile ✓", "Pregnancy ✓", "Diet ✓", "Health ✓"].map((label) => (
-            <View key={label} className="px-4 py-2 rounded-full bg-[#6B8F71]">
-              <Text className="text-white text-xs font-semibold">{label}</Text>
-            </View>
-          ))}
-        </View>
-
-        <TouchableOpacity
-          className="bg-[#6B8F71] py-4 rounded-xl items-center w-full"
-          activeOpacity={0.85}
-          onPress={() => router.replace("/home")} // adjust target
-        >
-          <Text className="text-white text-lg font-semibold">
-            Go to Dashboard →
-          </Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  // ── Form ────────────────────────────────────────────────────────────────────
+  // ── UI ───────────────────────────────────────────────────────────
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-background"
@@ -247,7 +153,7 @@ export default function HealthConditionsSetup() {
             label="Blood Group"
             options={BLOOD_GROUP_OPTIONS}
             selected={form.blood_group}
-            onSelect={(v) => set("blood_group", v as BloodGroup)}
+            onSelect={(v) => set("blood_group", v as any)}
             error={errors.blood_group}
           />
 
@@ -310,10 +216,10 @@ export default function HealthConditionsSetup() {
           <TouchableOpacity
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
             activeOpacity={0.85}
-            onPress={handleFinish}
-            disabled={loading}
+            onPress={onSubmit}
+            disabled={isSubmitting}
           >
-            {loading ? (
+            {isSubmitting ? (
               <ActivityIndicator color="white" />
             ) : (
               <Text className="text-white text-lg font-semibold">

@@ -1,10 +1,10 @@
 import { ProfileRow } from "@/components/types/all_types";
 import { supabase } from "@/config/superbase";
 import type {
-  UserProfileInput,
-  PregnancyJourneyInput,
   DietaryPreferencesInput,
-  HealthConditionsInput
+  HealthConditionsInput,
+  PregnancyJourneyInput,
+  UserProfileInput
 } from "@/lib/validations";
 
 // ══════════════════════════════════════════════════════════════════
@@ -179,4 +179,43 @@ export async function markPhoneVerified(
   } catch (err) {
     return { data: null, error: handleError(err) };
   }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// REAL-TIME SUBSCRIPTION — listen for profile changes
+// Returns cleanup function to unsubscribe
+// ══════════════════════════════════════════════════════════════════
+
+export function subscribeToProfile(
+  userId: string,
+  onUpdate: (profile: ProfileRow) => void,
+  onError?: (error: string) => void,
+): () => void {
+  const subscription = supabase
+    .from("profiles")
+    .on(
+      "postgres_changes",
+      {
+        event: "*", // Listen for INSERT, UPDATE, DELETE
+        schema: "public",
+        table: "profiles",
+        filter: `id=eq.${userId}`,
+      },
+      (payload) => {
+        // On any change, pass new profile to callback
+        if (payload.new) {
+          onUpdate(payload.new as ProfileRow);
+        }
+      },
+    )
+    .subscribe((status, err) => {
+      if (err && onError) {
+        onError(handleError(err));
+      }
+    });
+
+  // Return cleanup function
+  return () => {
+    supabase.removeAllChannels();
+  };
 }

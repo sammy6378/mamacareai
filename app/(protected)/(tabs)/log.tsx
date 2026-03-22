@@ -5,7 +5,6 @@ import type {
 } from "@/components/types/all_types";
 import { useAuth } from "@/context/authContext";
 import {
-  getSymptomLogByDate,
   saveSymptomLog,
 } from "@/services/symptomLogService";
 import { Ionicons } from "@expo/vector-icons";
@@ -290,9 +289,15 @@ async function handleSave() {
 
   setLoading(true);
   try {
-    const result = await saveSymptomLog(user.id, form);
+    const { data, error } = await saveSymptomLog(user.id, form);
 
-    console.log("✅ Symptom log saved:", result.id);
+    if (error) {
+      Alert.alert("Error", error || "Failed to save symptom log. Please try again.");
+      setLoading(false);
+      return;
+    }
+
+    console.log("✅ Symptom log saved:", data?.id);
 
     Alert.alert(
       "Log Saved ✓",

@@ -75,7 +75,7 @@ export default function DietaryPreferencesScreen() {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<DietaryPreferencesInput>({
+  } = useForm({
     resolver: zodResolver(DietaryPreferencesSchema),
     defaultValues: {
       diet_type: draft.diet_type ?? null,
@@ -85,7 +85,7 @@ export default function DietaryPreferencesScreen() {
     },
   });
 
-  function onSubmit(data: DietaryPreferencesInput) {
+  async function onSubmit(data: any) {
     setDietaryPreferences(data); // save to store + localStorage
     goNext(); // step 3 → 4
     router.push("/(protected)/profile/Healthconditions");
@@ -116,7 +116,7 @@ export default function DietaryPreferencesScreen() {
               <SelectOption
                 label="Diet Type"
                 options={DIET_OPTIONS}
-                selected={value}
+                selected={value ?? null}
                 onSelect={onChange}
                 error={errors.diet_type?.message}
               />
@@ -131,7 +131,7 @@ export default function DietaryPreferencesScreen() {
               <SelectOption
                 label="Daily Water Intake"
                 options={WATER_OPTIONS}
-                selected={value}
+                selected={value ?? null}
                 onSelect={onChange}
                 error={errors.water_intake?.message}
               />
@@ -145,10 +145,10 @@ export default function DietaryPreferencesScreen() {
             render={({ field: { value, onChange } }) => (
               <TagInput
                 label="Food Restrictions"
-                tags={value}
+                tags={value ?? []}
                 suggestions={COMMON_RESTRICTIONS}
-                onAdd={(tag) => onChange([...value, tag])}
-                onRemove={(tag) => onChange(value.filter((t) => t !== tag))}
+                onAdd={(tag) => onChange([...(value ?? []), tag])}
+                onRemove={(tag) => onChange((value ?? []).filter((t) => t !== tag))}
                 placeholder="Add a restriction..."
               />
             )}
@@ -161,10 +161,10 @@ export default function DietaryPreferencesScreen() {
             render={({ field: { value, onChange } }) => (
               <TagInput
                 label="Food Allergies"
-                tags={value}
+                tags={value ?? []}
                 suggestions={COMMON_ALLERGIES}
-                onAdd={(tag) => onChange([...value, tag])}
-                onRemove={(tag) => onChange(value.filter((t) => t !== tag))}
+                onAdd={(tag) => onChange([...(value ?? []), tag])}
+                onRemove={(tag) => onChange((value ?? []).filter((t) => t !== tag))}
                 placeholder="Add an allergy..."
               />
             )}

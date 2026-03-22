@@ -1,14 +1,14 @@
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  Alert,
-  StatusBar,
-} from "react-native";
-import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import {
+  Alert,
+  Image,
+  ScrollView,
+  StatusBar,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // ── Types 
@@ -104,17 +104,17 @@ export default function Profile() {
         {
           icon: "person-outline",
           label: "Edit Personal Info",
-          route: "/onboarding/ProfileSetup",
+          route: "/(protected)/Editinfo",
         },
         {
           icon: "happy-outline",
           label: "Pregnancy Details",
-          route: "/onboarding/PregnancyJourney",
+          route: "/(protected)/Pregnancydetails",
         },
         {
           icon: "medkit-outline",
           label: "Health Conditions",
-          route: "/onboarding/HealthConditions",
+          route: "/(protected)/Healthconditions",
         },
       ],
     },
@@ -129,12 +129,12 @@ export default function Profile() {
         {
           icon: "information-circle-outline",
           label: "About MamaCare AI",
-          route: "/settings/about",
+          route: "MamaCareAI",
         },
         {
           icon: "help-circle-outline",
           label: "How It Works",
-          route: "/settings/how-it-works",
+          route: "HowItWorks",
         },
       ],
     },
