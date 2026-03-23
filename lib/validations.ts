@@ -341,8 +341,8 @@ export const SymptomLogSchema = z
 // ══════════════════════════════════════════════════════════════════
 
 export type UserProfileInput = z.infer<typeof UserProfileSchema>;
-export type PregnancyJourneyInput = z.infer<typeof PregnancyJourneySchema>;
-export type DietaryPreferencesInput = z.infer<typeof DietaryPreferencesSchema>;
-export type HealthConditionsInput = z.infer<typeof HealthConditionsSchema>;
-export type HealthBackgroundInput = z.infer<typeof HealthBackgroundSchema>;
-export type SymptomLogInput = z.infer<typeof SymptomLogSchema>;
+export type PregnancyJourneyInput = z.input<typeof PregnancyJourneySchema>;
+export type DietaryPreferencesInput = z.input<typeof DietaryPreferencesSchema>;
+export type HealthConditionsInput = z.input<typeof HealthConditionsSchema>;
+export type HealthBackgroundInput = z.input<typeof HealthBackgroundSchema>;
+export type SymptomLogInput = z.input<typeof SymptomLogSchema>;

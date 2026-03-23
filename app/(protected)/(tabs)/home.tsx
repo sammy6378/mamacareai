@@ -308,7 +308,7 @@ function NoProfileBanner() {
       </Text>
       <TouchableOpacity
         className="bg-[#6B8F71] px-6 py-2.5 rounded-xl"
-        onPress={() => router.push("/(protected)/profile/Profiledata" as any)}
+        onPress={() => router.push("/(protected)/profile/Profiledata")}
       >
         <Text className="text-white text-sm font-semibold">Complete Setup →</Text>
       </TouchableOpacity>

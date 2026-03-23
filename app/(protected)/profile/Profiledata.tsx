@@ -65,15 +65,13 @@ export default function ProfileSetup() {
           age: data.age,
           phone: data.phone,
           location: data.location,
-          gender: data.gender,
-          email: "",
-          full_name: ""
+          gender: data.gender
         });
       }
 
       // 3. advance store step + navigate
       goNext();
-      router.push("/(protected)/profile/pregnancyJourney");
+      router.replace("/(protected)/profile/pregnancyJourney");
     } catch (err: any) {
       Alert.alert(
         "Error",

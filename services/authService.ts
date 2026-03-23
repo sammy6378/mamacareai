@@ -36,20 +36,16 @@ const parseError = (error: AuthError | Error | unknown): string => {
 
 export const authService = {
   // ── Sign Up ─────────────────────────────────────────────────────
-  // Email confirmation is OFF in your dashboard so session is returned
-  // immediately. The handle_new_user trigger fires on auth.users insert
-  // and creates the profiles row automatically.
 
   async signUp(
     credentials: SignUpCredentials,
-  ): Promise<AuthResult<{ user: User; session: Session }>> {
+  ): Promise<AuthResult<{ user: User }>> {
     try {
       const { data, error } = await supabase.auth.signUp({
         email: credentials.email,
         password: credentials.password,
         options: {
           data: {
-            // this lands in raw_user_meta_data — our trigger reads it
             full_name: credentials.full_name,
           },
         },
@@ -57,13 +53,12 @@ export const authService = {
 
       if (error) return { data: null, error: parseError(error) };
 
-      // with email confirmation OFF, user + session are always present
-      if (!data.user || !data.session) {
+      if (!data.user) {
         return { data: null, error: "Signup failed. Please try again." };
       }
 
       return {
-        data: { user: data.user, session: data.session },
+        data: { user: data.user },
         error: null,
       };
     } catch (err) {

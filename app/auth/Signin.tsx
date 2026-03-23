@@ -10,21 +10,22 @@ import {
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import Input from "@/components/ui/Input";
+import { authService } from "@/services/authService";
 
 export default function Login() {
-  const [emailOrPhone, setEmailOrPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const [errors, setErrors] = useState<{
-    emailOrPhone?: string;
+    email?: string;
     password?: string;
   }>({});
 
   function validate() {
     const newErrors: typeof errors = {};
 
-    if (!emailOrPhone.trim()) {
-      newErrors.emailOrPhone = "Email or phone is required.";
+    if (!email.trim()) {
+      newErrors.email = "Email is required.";
     }
 
     if (!password) {
@@ -35,12 +36,23 @@ export default function Login() {
     return Object.keys(newErrors).length === 0;
   }
 
-  function handleLogin() {
-    // if (validate()) {
-    //   // TODO: call your auth service here
-    // }
-    router.replace("/home"); // adjust target route
-  }
+ async function handleLogin() {
+   if (!validate()) return;
+
+   const result = await authService.signIn({
+     email,
+     password,
+   });
+
+   if (result.error) {
+     setErrors({
+       email: "Invalid email or password",
+     });
+     return;
+   }
+
+   router.replace("/home");
+ }
 
   return (
     <KeyboardAvoidingView
@@ -82,13 +94,13 @@ export default function Login() {
 
           {/* Form fields */}
           <Input
-            label="Email or Phone"
-            placeholder="Enter your email or phone"
+            label="Email"
+            placeholder="Enter your email"
             keyboardType="email-address"
             autoCapitalize="none"
-            value={emailOrPhone}
-            onChangeText={setEmailOrPhone}
-            error={errors.emailOrPhone}
+            value={email}
+            onChangeText={setEmail}
+            error={errors.email}
           />
 
           <Input

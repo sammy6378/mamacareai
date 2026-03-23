@@ -16,10 +16,7 @@ import {
 import OnboardingHeader from "@/components/ui/OnboardingHeader";
 import SelectOption from "@/components/ui/Selectoption";
 import TagInput from "@/components/ui/TagInput";
-import {
-  DietaryPreferencesInput,
-  DietaryPreferencesSchema,
-} from "@/lib/validations";
+import { DietaryPreferencesSchema } from "@/lib/validations";
 import { useDietaryDraft, useOnboardingStore } from "@/store/store";
 
 // ── Constants ─────────────────────────────────────────────────────
@@ -148,7 +145,9 @@ export default function DietaryPreferencesScreen() {
                 tags={value ?? []}
                 suggestions={COMMON_RESTRICTIONS}
                 onAdd={(tag) => onChange([...(value ?? []), tag])}
-                onRemove={(tag) => onChange((value ?? []).filter((t) => t !== tag))}
+                onRemove={(tag) =>
+                  onChange((value ?? []).filter((t) => t !== tag))
+                }
                 placeholder="Add a restriction..."
               />
             )}
@@ -164,7 +163,9 @@ export default function DietaryPreferencesScreen() {
                 tags={value ?? []}
                 suggestions={COMMON_ALLERGIES}
                 onAdd={(tag) => onChange([...(value ?? []), tag])}
-                onRemove={(tag) => onChange((value ?? []).filter((t) => t !== tag))}
+                onRemove={(tag) =>
+                  onChange((value ?? []).filter((t) => t !== tag))
+                }
                 placeholder="Add an allergy..."
               />
             )}

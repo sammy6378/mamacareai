@@ -1,6 +1,5 @@
 import Input from "@/components/ui/Input";
 import { authService } from "@/services/authService";
-import { useOnboardingStore } from "@/store/store";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -22,7 +21,6 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const setProfile = useOnboardingStore((s) => s.setProfile);
 
   const [errors, setErrors] = useState<{
     fullName?: string;
@@ -65,7 +63,7 @@ export default function Signup() {
 
     setLoading(true);
     try {
-      const { data, error } = await authService.signUp({
+      const { error } = await authService.signUp({
         full_name: fullName,
         email: emailOrPhone,
         password,
@@ -79,13 +77,7 @@ export default function Signup() {
         return;
       }
 
-      // seed the store with what we already know — no need to re-type on step 1
-      setProfile({
-        email: data!.user!.email!,
-        full_name: fullName,
-      });
-
-      router.replace("/(protected)/profile/Profiledata");
+      router.replace("/auth/Signin");
     } catch (error: any) {
       Alert.alert(
         "Signup Failed",

@@ -78,11 +78,20 @@ export default function PregnancyJourneySetup() {
     });
   }
 
-  function onSubmit(data: PregnancyJourneyInput) {
-    setPregnancyJourney(data); // persist validated data to store
-    goNext();
-    router.push("/(protected)/profile/Dietarypreferences");
-  }
+ function onSubmit(data: PregnancyJourneyInput) {
+   const normalized = {
+     pregnancy_stage: data.pregnancy_stage ?? null,
+     total_pregnancies: data.total_pregnancies ?? null,
+     first_pregnancy: data.first_pregnancy ?? false,
+     trimester: data.trimester ?? null,
+     due_date: data.due_date ?? null,
+     current_week_of_pregnancy: data.current_week_of_pregnancy ?? null,
+   };
+
+   setPregnancyJourney(normalized);
+   goNext();
+   router.push("/(protected)/profile/Dietarypreferences");
+ } 
 
   return (
     <KeyboardAvoidingView

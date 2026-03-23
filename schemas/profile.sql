@@ -133,25 +133,24 @@ create trigger trg_profiles_updated_at
 create or replace function handle_new_user()
 returns trigger
 language plpgsql
-security definer          -- runs with owner privileges to write profiles
+security definer -- runs with owner privileges to write profiles
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, full_name, email_verified)
-  values (
-    new.id,
-    new.email,
-    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
-    coalesce(new.email_confirmed_at is not null, false)
-  );
-  return new;
+insert into public.profiles (id, email, full_name, email_verified)
+values (
+new.id,
+new.email,
+coalesce(new.raw_user_meta_data ->> 'full_name', ''),
+coalesce(new.email_confirmed_at is not null, false)
+);
+return new;
 end;
 $$;
 
 create trigger trg_on_auth_user_created
-  after insert on auth.users
-  for each row execute function handle_new_user();
-
+after insert on auth.users
+for each row execute function handle_new_user();
 
 
 -- ══════════════════════════════════════════════════════════════════

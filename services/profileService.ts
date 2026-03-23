@@ -45,7 +45,7 @@ export async function getProfile(userId: string): ServiceResult<ProfileRow> {
 
 export async function updateProfile(
   userId: string,
-  input: UserProfileInput,
+  input: Partial<UserProfileInput>,
 ): ServiceResult<ProfileRow> {
   try {
     const { data, error } = await supabase
@@ -74,7 +74,7 @@ export async function updateProfile(
 
 export async function updatePregnancyJourney(
   userId: string,
-  input: PregnancyJourneyInput,
+  input: Partial<PregnancyJourneyInput>,
 ): ServiceResult<ProfileRow> {
   try {
     const { data, error } = await supabase
@@ -105,7 +105,7 @@ export async function updatePregnancyJourney(
 
 export async function updateDietaryPreferences(
   userId: string,
-  input: DietaryPreferencesInput,
+  input: Partial<DietaryPreferencesInput>,
 ): ServiceResult<ProfileRow> {
   try {
     const { data, error } = await supabase
@@ -134,7 +134,7 @@ export async function updateDietaryPreferences(
 
 export async function updateHealthConditions(
   userId: string,
-  input: HealthConditionsInput,
+  input: Partial<HealthConditionsInput>,
 ): ServiceResult<ProfileRow> {
   try {
     const { data, error } = await supabase
@@ -179,43 +179,4 @@ export async function markPhoneVerified(
   } catch (err) {
     return { data: null, error: handleError(err) };
   }
-}
-
-// ══════════════════════════════════════════════════════════════════
-// REAL-TIME SUBSCRIPTION — listen for profile changes
-// Returns cleanup function to unsubscribe
-// ══════════════════════════════════════════════════════════════════
-
-export function subscribeToProfile(
-  userId: string,
-  onUpdate: (profile: ProfileRow) => void,
-  onError?: (error: string) => void,
-): () => void {
-  const subscription = supabase
-    .from("profiles")
-    .on(
-      "postgres_changes",
-      {
-        event: "*", // Listen for INSERT, UPDATE, DELETE
-        schema: "public",
-        table: "profiles",
-        filter: `id=eq.${userId}`,
-      },
-      (payload) => {
-        // On any change, pass new profile to callback
-        if (payload.new) {
-          onUpdate(payload.new as ProfileRow);
-        }
-      },
-    )
-    .subscribe((status, err) => {
-      if (err && onError) {
-        onError(handleError(err));
-      }
-    });
-
-  // Return cleanup function
-  return () => {
-    supabase.removeAllChannels();
-  };
 }
