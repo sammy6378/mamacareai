@@ -1,7 +1,9 @@
 import {
+  fetchUserContext,
   getGroqChatCompletion,
-  type GroqChatMessage,
   GroqConfigurationError,
+  type GroqChatMessage,
+  type UserContext,
 } from "@/lib/groq";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
@@ -13,13 +15,13 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import Markdown from "react-native-markdown-display";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Types
+// ── Types ─────────────────────────────────────────────────────────────────────
 
 type Role = "ai" | "user";
 
@@ -30,33 +32,30 @@ interface Message {
   timestamp: Date;
 }
 
-const formatAIText = (text: string) => {
-  return (
-    text
-      // normalize bullets
-      .replace(/•/g, "-")
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
-      // ensure spacing after headings
-      .replace(/(#+\s.*)/g, "$1\n")
+const formatAIText = (text: string) =>
+  text
+    .replace(/•/g, "-")
+    .replace(/(#+\s.*)/g, "$1\n")
+    .replace(/\n{2,}/g, "\n\n")
+    .trim();
 
-      // add spacing between paragraphs
-      .replace(/\n{2,}/g, "\n\n")
-
-      // trim weird spaces
-      .trim()
-  );
-};
-
-async function fetchAIResponse(history: Message[]): Promise<string> {
-  const conversation: GroqChatMessage[] = history.map((message) => ({
-    role: message.role === "user" ? "user" : "assistant",
-    content: message.text,
-  }));
-
-  return getGroqChatCompletion(conversation);
+function getFirstName(fullName?: string | null): string {
+  if (!fullName) return "there";
+  return fullName.split(" ")[0];
 }
 
-// ── Subcomponents
+function buildGreeting(user?: UserContext): string {
+  const firstName = getFirstName(user?.full_name);
+  const weekNote =
+    user?.pregnancy_week != null
+      ? ` You're at week ${user.pregnancy_week} — exciting times!`
+      : "";
+  return `Hi ${firstName}! 👋 I'm here to support your journey.${weekNote} How are you and your little one feeling today?`;
+}
+
+// ── Subcomponents ─────────────────────────────────────────────────────────────
 
 function SafetyBanner() {
   const [dismissed, setDismissed] = useState(false);
@@ -109,7 +108,6 @@ function MessageBubble({ message }: { message: Message }) {
         isAI ? "justify-start" : "justify-end"
       }`}
     >
-      {/* AI avatar */}
       {isAI && (
         <View className="w-8 h-8 rounded-full bg-[#6B8F71] items-center justify-center mr-2 mb-0.5">
           <Ionicons name="sparkles" size={14} color="#fff" />
@@ -117,7 +115,6 @@ function MessageBubble({ message }: { message: Message }) {
       )}
 
       <View className="min-w-[60%] max-w-[78%]">
-        {/* Role label */}
         <Text
           className={`text-[10px] font-semibold uppercase tracking-widest mb-1 ${
             isAI ? "text-[#94A3B8]" : "text-right text-[#94A3B8]"
@@ -126,7 +123,6 @@ function MessageBubble({ message }: { message: Message }) {
           {isAI ? "MamaCare AI" : "You"}
         </Text>
 
-        {/* Bubble */}
         <View
           className={`rounded-2xl px-4 py-3 ${
             isAI ? "bg-white rounded-tl-sm" : "bg-[#6B8F71] rounded-tr-sm"
@@ -143,7 +139,6 @@ function MessageBubble({ message }: { message: Message }) {
               : undefined
           }
         >
-          {/* Parse newlines + bullet points */}
           <Markdown
             style={{
               body: {
@@ -151,14 +146,7 @@ function MessageBubble({ message }: { message: Message }) {
                 fontSize: 15,
                 lineHeight: 22,
               },
-
-              // Paragraph spacing
-              paragraph: {
-                marginTop: 0,
-                marginBottom: 10,
-              },
-
-              // Headings (make AI responses structured)
+              paragraph: { marginTop: 0, marginBottom: 10 },
               heading1: {
                 fontSize: 18,
                 fontWeight: "700",
@@ -171,39 +159,23 @@ function MessageBubble({ message }: { message: Message }) {
                 marginBottom: 6,
                 color: isAI ? "#0F172A" : "#FFFFFF",
               },
-
-              // Bold text
               strong: {
                 fontWeight: "700",
                 color: isAI ? "#0F172A" : "#FFFFFF",
               },
-
-              // Lists
-              bullet_list: {
-                marginTop: 6,
-                marginBottom: 10,
-              },
+              bullet_list: { marginTop: 6, marginBottom: 10 },
               list_item: {
                 flexDirection: "row",
                 alignItems: "flex-start",
                 marginBottom: 6,
               },
-
-              // Make bullets nicer
-              bullet_list_icon: {
-                color: "#6B8F71",
-                marginRight: 6,
-              },
-
-              // Code blocks (if AI ever returns them)
+              bullet_list_icon: { color: "#6B8F71", marginRight: 6 },
               code_block: {
                 backgroundColor: "#F1F5F9",
                 padding: 10,
                 borderRadius: 8,
                 marginVertical: 6,
               },
-
-              // Inline code
               code_inline: {
                 backgroundColor: "#E2E8F0",
                 paddingHorizontal: 4,
@@ -216,7 +188,6 @@ function MessageBubble({ message }: { message: Message }) {
         </View>
       </View>
 
-      {/* User avatar */}
       {!isAI && (
         <View className="w-8 h-8 rounded-full bg-[#E8EFE9] items-center justify-center ml-2 mb-0.5">
           <Ionicons name="person" size={14} color="#6B8F71" />
@@ -271,28 +242,54 @@ export default function Chat() {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);
 
+  const [userContext, setUserContext] = useState<UserContext | undefined>();
+  const [contextLoaded, setContextLoaded] = useState(false);
+
+  // ── Initial greeting placeholder (before profile loads) ──────────────────
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
       role: "ai",
-      text: "Hi Jane! I'm here to support your journey. How are you and your little one feeling today?",
+      text: "Hi there! 👋 I'm here to support your journey. How are you and your little one feeling today?",
       timestamp: new Date(),
     },
   ]);
+
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [showSuggested, setShowSuggested] = useState(true);
   const [errorText, setErrorText] = useState<string | null>(null);
 
+  // ── Fetch user profile on mount ───────────────────────────────────────────
+  useEffect(() => {
+    async function loadProfile() {
+      const context = await fetchUserContext();
+      setUserContext(context);
+      setContextLoaded(true);
+
+      // Update the greeting with real name once profile is loaded
+      setMessages((prev) => {
+        if (prev[0]?.id !== "1") return prev;
+        return [
+          { ...prev[0], text: buildGreeting(context) },
+          ...prev.slice(1),
+        ];
+      });
+    }
+
+    loadProfile();
+  }, []);
+
+  // ── Auto-scroll on new messages ───────────────────────────────────────────
   useEffect(() => {
     const timeoutId = setTimeout(
       () => scrollRef.current?.scrollToEnd(true),
       100,
     );
-
     return () => clearTimeout(timeoutId);
   }, [messages, loading]);
 
+  // ── Send message ──────────────────────────────────────────────────────────
   async function send(text?: string) {
     const content = (text ?? input).trim();
     if (!content || loading) return;
@@ -307,13 +304,20 @@ export default function Chat() {
       text: content,
       timestamp: new Date(),
     };
-    const nextHistory = [...messages, userMsg];
 
+    const nextHistory = [...messages, userMsg];
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
 
     try {
-      const reply = await fetchAIResponse(nextHistory);
+      const conversation: GroqChatMessage[] = nextHistory.map((m) => ({
+        role: m.role === "user" ? "user" : "assistant",
+        content: m.text,
+      }));
+
+      // Pass userContext so every reply is personalized
+      const reply = await getGroqChatCompletion(conversation, userContext);
+
       setMessages((prev) => [
         ...prev,
         {
@@ -353,7 +357,6 @@ export default function Chat() {
         <Text className="text-base font-bold text-[#0F172A]">
           Ask MamaCare AI
         </Text>
-
         <TouchableOpacity>
           <Ionicons
             name="information-circle-outline"
@@ -363,18 +366,17 @@ export default function Chat() {
         </TouchableOpacity>
       </View>
 
-      {/* Safety banner */}
       <SafetyBanner />
 
       {/* Messages */}
-    <KeyboardAwareScrollView
-  ref={scrollRef}
-  className="flex-1"
-  contentContainerStyle={{ paddingTop: 8, paddingBottom: 20 }}
-  enableOnAndroid
-  keyboardShouldPersistTaps="handled"
-  extraScrollHeight={80}
->
+      <KeyboardAwareScrollView
+        ref={scrollRef}
+        className="flex-1"
+        contentContainerStyle={{ paddingTop: 8, paddingBottom: 20 }}
+        enableOnAndroid
+        keyboardShouldPersistTaps="handled"
+        extraScrollHeight={80}
+      >
         {messages.map((m) => (
           <MessageBubble key={m.id} message={m} />
         ))}
@@ -388,8 +390,7 @@ export default function Chat() {
           </View>
         )}
 
-        {/* Suggested prompts */}
-        {showSuggested && (
+        {showSuggested && contextLoaded && (
           <View className="px-2 mt-2 mb-2">
             <Text className="text-xs text-[#94A3B8] mb-2 text-center">
               Suggested questions
