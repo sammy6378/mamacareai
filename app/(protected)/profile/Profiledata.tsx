@@ -1,5 +1,3 @@
-// app/(protected)/onboarding/profile.tsx
-
 import { useOnboardingStore } from "@/store/store";
 import {
   UserProfileInput,
@@ -36,7 +34,7 @@ export default function ProfileSetup() {
   const email = user?.email ?? "";
   const fullName = user?.user_metadata?.full_name ?? "";
 
-  // ── Form ────────────────────────────────────────────────────────
+  // ── Form 
   const {
     control,
     handleSubmit,
@@ -53,7 +51,7 @@ export default function ProfileSetup() {
     },
   });
 
-  // ── Submit ───────────────────────────────────────────────────────
+  // ── Submit 
   const onSubmit = async (data: UserProfileInput) => {
     try {
       // 1. persist to store so next screens can access it
@@ -80,7 +78,7 @@ export default function ProfileSetup() {
     }
   };
 
-  // ── UI ───────────────────────────────────────────────────────────
+  // ── UI 
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-background"
@@ -98,7 +96,7 @@ export default function ProfileSetup() {
             subtitle="Help us personalise your MamaCare experience."
           />
 
-          {/* ── Read-only: Full Name ─────────────────────────────── */}
+          {/* ── Read-only: Full Name  */}
           <View className="mb-5">
             <Text className="text-sm font-medium text-[#0F172A] mb-2">
               Full Name
@@ -111,7 +109,7 @@ export default function ProfileSetup() {
             </View>
           </View>
 
-          {/* ── Read-only: Email ─────────────────────────────────── */}
+          {/* ── Read-only: Email */}
           <View className="mb-5">
             <Text className="text-sm font-medium text-[#0F172A] mb-2">
               Email Address
@@ -122,7 +120,7 @@ export default function ProfileSetup() {
             </View>
           </View>
 
-          {/* ── Age ─────────────────────────────────────────────── */}
+          {/* ── Age ─────*/}
           <Controller
             control={control}
             name="age"
@@ -138,7 +136,7 @@ export default function ProfileSetup() {
             )}
           />
 
-          {/* ── Phone ───────────────────────────────────────────── */}
+          {/* ── Phone ───*/}
           <Controller
             control={control}
             name="phone"
@@ -155,7 +153,7 @@ export default function ProfileSetup() {
             )}
           />
 
-          {/* ── Location ────────────────────────────────────────── */}
+          {/* ── Location */}
           <Controller
             control={control}
             name="location"
@@ -172,7 +170,7 @@ export default function ProfileSetup() {
             )}
           />
 
-          {/* ── Continue ────────────────────────────────────────── */}
+          {/* ── Continue */}
           <TouchableOpacity
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
             activeOpacity={0.85}

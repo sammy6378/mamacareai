@@ -24,7 +24,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Constants 
 
 const ALL_SYMPTOMS: Symptoms[] = [
   "Nausea",
@@ -101,7 +101,7 @@ const PAIN_LOCATIONS = [
   "Shoulders",
 ];
 
-// ── Section wrapper ───────────────────────────────────────────────────────────
+// ── Section wrapper 
 
 function Section({
   title,
@@ -127,7 +127,7 @@ function Section({
   );
 }
 
-// ── Pain level slider (manual steps) ─────────────────────────────────────────
+// ── Pain level slider (manual steps) 
 
 function PainScale({
   value,
@@ -194,7 +194,7 @@ function PainScale({
   );
 }
 
-// ── Sleep hours picker ────────────────────────────────────────────────────────
+// ── Sleep hours picker 
 
 function SleepPicker({
   value,
@@ -227,7 +227,7 @@ function SleepPicker({
   );
 }
 
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen 
 
 type FormState = Omit<
   SymptomLog,

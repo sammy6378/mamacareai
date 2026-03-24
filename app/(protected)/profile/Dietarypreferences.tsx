@@ -1,5 +1,3 @@
-// app/(protected)/profile/DietaryPreferences.tsx
-
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
@@ -105,7 +103,7 @@ export default function DietaryPreferencesScreen() {
             subtitle="We'll personalise your nutrition tips and meal suggestions."
           />
 
-          {/* ── Diet Type ─────────────────────────────────────── */}
+          {/* ── Diet Type */}
           <Controller
             control={control}
             name="diet_type"
@@ -120,7 +118,7 @@ export default function DietaryPreferencesScreen() {
             )}
           />
 
-          {/* ── Water Intake ──────────────────────────────────── */}
+          {/* ── Water Intake */}
           <Controller
             control={control}
             name="water_intake"
@@ -135,7 +133,7 @@ export default function DietaryPreferencesScreen() {
             )}
           />
 
-          {/* ── Food Restrictions ─────────────────────────────── */}
+          {/* ── Food Restrictions */}
           <Controller
             control={control}
             name="food_restrictions"
@@ -153,7 +151,7 @@ export default function DietaryPreferencesScreen() {
             )}
           />
 
-          {/* ── Food Allergies ────────────────────────────────── */}
+          {/* ── Food Allergies */}
           <Controller
             control={control}
             name="food_allergies"
@@ -171,7 +169,7 @@ export default function DietaryPreferencesScreen() {
             )}
           />
 
-          {/* ── Back / Continue ───────────────────────────────── */}
+          {/* ── Back / Continue */}
           <View className="flex-row gap-3 mt-2">
             <TouchableOpacity
               className="flex-1 border border-[#6B8F71] py-4 rounded-xl items-center"

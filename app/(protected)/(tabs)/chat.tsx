@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   KeyboardAvoidingView,
   Platform,
   StatusBar,
@@ -71,9 +72,9 @@ function SafetyBanner() {
       }}
     >
       <View className="flex-row items-start">
-        <View className="w-8 h-8 rounded-full bg-[#E8EFE9] items-center justify-center mr-3 mt-0.5">
+        {/* <View className="w-8 h-8 rounded-full bg-[#E8EFE9] items-center justify-center mr-3 mt-0.5">
           <Ionicons name="shield-outline" size={16} color="#6B8F71" />
-        </View>
+        </View> */}
         <View className="flex-1">
           <Text className="text-sm font-semibold text-[#0F172A] mb-1">
             Safety Notice
@@ -227,7 +228,41 @@ function TypingIndicator() {
   );
 }
 
-// ── Suggested prompts ─────────────────────────────────────────────────────────
+const ErrorBanner = ({ error }: { error: string }) => (
+  <View className="px-4 pb-2">
+    <View className="rounded-2xl border border-[#F1D2D2] bg-[#FFF4F4] px-4 py-3">
+      <Text className="text-sm text-[#9F1239]">{error}</Text>
+    </View>
+  </View>
+);
+
+const SuggestedPrompts = ({ onSend }: { onSend: (text: string) => void }) => (
+  <View className="px-2 mt-2 mb-2">
+    <Text className="text-xs text-[#94A3B8] mb-2 text-center">
+      Suggested questions
+    </Text>
+    <View className="flex-row flex-wrap gap-2 justify-center">
+      {SUGGESTED.map((s) => (
+        <TouchableOpacity
+          key={s}
+          onPress={() => onSend(s)}
+          className="px-3 py-2 rounded-full bg-white border border-[#E2E0DA]"
+          style={{
+            shadowColor: "#0F172A",
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.04,
+            shadowRadius: 3,
+            elevation: 1,
+          }}
+        >
+          <Text className="text-xs text-[#475569] font-medium">{s}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  </View>
+);
+
+// ── Suggested prompts 
 
 const SUGGESTED = [
   "What foods should I avoid?",
@@ -241,6 +276,7 @@ const SUGGESTED = [
 export default function Chat() {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);
+    const flatListRef = useRef<FlatList>(null);
 
   const [userContext, setUserContext] = useState<UserContext | undefined>();
   const [contextLoaded, setContextLoaded] = useState(false);
@@ -281,13 +317,13 @@ export default function Chat() {
   }, []);
 
   // ── Auto-scroll on new messages ───────────────────────────────────────────
-  useEffect(() => {
-    const timeoutId = setTimeout(
-      () => scrollRef.current?.scrollToEnd(true),
-      100,
-    );
-    return () => clearTimeout(timeoutId);
-  }, [messages, loading]);
+  // useEffect(() => {
+  //   const timeoutId = setTimeout(
+  //     () => scrollRef.current?.scrollToEnd(true),
+  //     100,
+  //   );
+  //   return () => clearTimeout(timeoutId);
+  // }, [messages, loading]);
 
   // ── Send message ──────────────────────────────────────────────────────────
   async function send(text?: string) {
@@ -342,11 +378,7 @@ export default function Chat() {
   }
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
-    >
+    <View className="flex-1 bg-background">
       <StatusBar barStyle="dark-content" />
 
       {/* Header */}
@@ -369,55 +401,26 @@ export default function Chat() {
       <SafetyBanner />
 
       {/* Messages */}
-      <KeyboardAwareScrollView
-        ref={scrollRef}
-        className="flex-1"
-        contentContainerStyle={{ paddingTop: 8, paddingBottom: 20 }}
-        enableOnAndroid
-        keyboardShouldPersistTaps="handled"
-        extraScrollHeight={80}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
-        {messages.map((m) => (
-          <MessageBubble key={m.id} message={m} />
-        ))}
-        {loading && <TypingIndicator />}
+        <FlatList
+          ref={flatListRef}
+          data={messages}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <MessageBubble message={item} />}
+          contentContainerStyle={{ paddingBottom: 20 }}
+          // onContentSizeChange={() =>
+          //   flatListRef.current?.scrollToEnd({ animated: true })
+          // }
+        />
 
-        {errorText && (
-          <View className="px-4 pb-2">
-            <View className="rounded-2xl border border-[#F1D2D2] bg-[#FFF4F4] px-4 py-3">
-              <Text className="text-sm text-[#9F1239]">{errorText}</Text>
-            </View>
-          </View>
+        {contextLoaded && showSuggested && !loading && (
+          <SuggestedPrompts onSend={send} />
         )}
-
-        {showSuggested && contextLoaded && (
-          <View className="px-2 mt-2 mb-2">
-            <Text className="text-xs text-[#94A3B8] mb-2 text-center">
-              Suggested questions
-            </Text>
-            <View className="flex-row flex-wrap gap-2 justify-center">
-              {SUGGESTED.map((s) => (
-                <TouchableOpacity
-                  key={s}
-                  onPress={() => send(s)}
-                  className="px-3 py-2 rounded-full bg-white border border-[#E2E0DA]"
-                  style={{
-                    shadowColor: "#0F172A",
-                    shadowOffset: { width: 0, height: 1 },
-                    shadowOpacity: 0.04,
-                    shadowRadius: 3,
-                    elevation: 1,
-                  }}
-                >
-                  <Text className="text-xs text-[#475569] font-medium">
-                    {s}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        )}
-      </KeyboardAwareScrollView>
+      </KeyboardAvoidingView>
 
       {/* Input bar */}
       <View
@@ -430,13 +433,14 @@ export default function Chat() {
           </TouchableOpacity>
 
           <TextInput
-            className="flex-1 text-sm text-[#0F172A]"
+            style={{ flex: 1, fontSize: 14, color: "#0F172A" }}
             placeholder="Ask about symptoms or nutrition..."
             placeholderTextColor="#94A3B8"
             value={input}
             onChangeText={setInput}
             multiline={false}
             returnKeyType="send"
+           
             onSubmitEditing={() => send()}
           />
 
@@ -455,6 +459,7 @@ export default function Chat() {
           </TouchableOpacity>
         </View>
       </View>
-    </KeyboardAvoidingView>
+       {/* </KeyboardAvoidingView> */}
+    </View>
   );
 }

@@ -3,7 +3,6 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import {
     Animated,
-    Dimensions,
     ScrollView,
     StatusBar,
     Text,
@@ -12,9 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Constants ─────────────────────────────────────────────────────────────────
-
-const SCREEN_WIDTH = Dimensions.get("window").width;
+// ── Constants 
 
 const STEPS = [
   {
@@ -126,7 +123,7 @@ const FAQS = [
   },
 ];
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Sub-components 
 
 function StepCard({ step, index, isLast }: {
   step: typeof STEPS[number];
@@ -265,7 +262,7 @@ function FaqItem({ item, isLast }: { item: typeof FAQS[number]; isLast: boolean 
   );
 }
 
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen
 
 export default function HowItWorksScreen() {
   const insets = useSafeAreaInsets();

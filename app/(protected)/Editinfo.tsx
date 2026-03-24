@@ -17,9 +17,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-type GenderType = "female" | "male" | "other" | "prefer_not_to_say";
+// ── Types 
 
 type ProfileForm = {
   full_name: string;
@@ -27,21 +25,11 @@ type ProfileForm = {
   phone: string;
   age: string;
   location: string;
-  gender: GenderType;
 };
 
 type FormErrors = Partial<Record<keyof ProfileForm, string>>;
 
-// ── Constants ─────────────────────────────────────────────────────────────────
-
-const GENDER_OPTIONS: { value: GenderType; label: string }[] = [
-  { value: "female", label: "Female" },
-  { value: "male", label: "Male" },
-  { value: "other", label: "Other" },
-  { value: "prefer_not_to_say", label: "Prefer not to say" },
-];
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Helpers 
 
 function getInitials(name: string) {
   return name
@@ -52,7 +40,7 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Sub-components 
 
 function SectionLabel({ label }: { label: string }) {
   return (
@@ -137,42 +125,7 @@ function Field({
   );
 }
 
-function GenderSelector({
-  value,
-  onChange,
-}: {
-  value: GenderType;
-  onChange: (v: GenderType) => void;
-}) {
-  return (
-    <View className="flex-row flex-wrap gap-2">
-      {GENDER_OPTIONS.map((opt) => {
-        const selected = value === opt.value;
-        return (
-          <TouchableOpacity
-            key={opt.value}
-            onPress={() => onChange(opt.value)}
-            className="px-4 py-2.5 rounded-xl border"
-            style={{
-              backgroundColor: selected ? "#EDF4EE" : "#FFFFFF",
-              borderColor: selected ? "#6B8F71" : "#F1F5F9",
-              borderWidth: 1.5,
-            }}
-          >
-            <Text
-              className="text-xs font-semibold"
-              style={{ color: selected ? "#6B8F71" : "#94A3B8" }}
-            >
-              {opt.label}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
-}
-
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen 
 
 export default function EditInfo() {
   const insets = useSafeAreaInsets();
@@ -184,7 +137,6 @@ export default function EditInfo() {
     phone: "",
     age: "",
     location: "",
-    gender: "female",
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -214,7 +166,6 @@ export default function EditInfo() {
         phone: data.phone || "",
         age: data.age ? String(data.age) : "",
         location: data.location || "",
-        gender: (data.gender as GenderType) || "female",
       };
 
       setForm(loaded);
@@ -273,7 +224,6 @@ export default function EditInfo() {
           phone: form.phone.trim() || null,
           age: form.age ? parseInt(form.age) : null,
           location: form.location.trim() || null,
-          gender: form.gender,
           updated_at: new Date().toISOString(),
         })
         .eq("id", user.id);
@@ -444,15 +394,6 @@ export default function EditInfo() {
             icon="calendar-outline"
             error={errors.age}
           />
-
-          {/* Gender */}
-          <View className="mb-3">
-            <Text className="text-xs font-medium text-[#64748B] mb-2 ml-1">Gender</Text>
-            <GenderSelector
-              value={form.gender}
-              onChange={(v) => update("gender", v)}
-            />
-          </View>
 
           {/* ── Save button (bottom) ── */}
           <TouchableOpacity

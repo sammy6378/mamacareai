@@ -47,7 +47,7 @@ export default function ResetPassword() {
     }
   }
 
-  // ── Success state ──────────────────────────────────────────────────────────
+  // ── Success state 
   if (done) {
     return (
       <View className="flex-1 bg-background px-6 pt-14">
@@ -92,7 +92,7 @@ export default function ResetPassword() {
     );
   }
 
-  // ── Form state ─────────────────────────────────────────────────────────────
+  // ── Form state 
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-[#F3F1EC]"

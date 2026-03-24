@@ -1,3 +1,4 @@
+import { authService } from "@/services/authService";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
@@ -146,8 +147,8 @@ export default function Profile() {
       {
         text: "Log Out",
         style: "destructive",
-        onPress: () => {
-          // TODO: clear auth session
+        onPress: async () => {
+          await authService.signOut();
           router.replace("/auth/Signin");
         },
       },

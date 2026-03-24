@@ -11,7 +11,7 @@ import {
     View,
 } from "react-native";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Types 
 
 type WaterIntake = "less_than_1L" | "1_to_2L" | "2_to_3L" | "more_than_3L";
 type Mood = "happy" | "sad" | "anxious" | "irritable" | "neutral";
@@ -33,7 +33,7 @@ type SymptomLog = {
   created_at: string;
 };
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Constants 
 
 const MOOD_EMOJI: Record<Mood, string> = {
   happy: "😊",
@@ -79,7 +79,7 @@ const WATER_FILL: Record<WaterIntake, number> = {
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Helpers 
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr);
@@ -120,7 +120,7 @@ function getMoodDistribution(logs: SymptomLog[]) {
   return counts;
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Sub-components 
 
 function StatCard({
   label,
@@ -339,14 +339,14 @@ function LogCard({ log }: { log: SymptomLog }) {
       {/* Notes */}
       {log.notes ? (
         <Text className="text-xs text-muted mt-2 italic" numberOfLines={2}>
-          "{log.notes}"
+          &quot;{log.notes}&quot;
         </Text>
       ) : null}
     </View>
   );
 }
 
-// ── Main screen ───────────────────────────────────────────────────────────────
+// ── Main screen
 
 type Tab = "overview" | "logs";
 

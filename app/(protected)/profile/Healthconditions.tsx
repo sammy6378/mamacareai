@@ -19,7 +19,7 @@ import {
   View,
 } from "react-native";
 
-// ── Constants ─────────────────────────────────────────
+// ── Constants 
 
 const BLOOD_GROUP_OPTIONS = [
   { label: "A+", value: "A+" },
@@ -62,7 +62,7 @@ const COMMON_ALLERGIES = [
   "Contrast Dye",
 ];
 
-// ── Screen ───────────────────────────────────────────
+// ── Screen 
 
 export default function HealthConditionsScreen() {
   const { user } = useAuth();
@@ -84,7 +84,7 @@ export default function HealthConditionsScreen() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // ── Form helpers ─────────────────────────────────
+  // ── Form helpers 
 
   function set<K extends keyof HealthConditionsInput>(
     key: K,
@@ -123,7 +123,7 @@ export default function HealthConditionsScreen() {
     }
   }
 
-  // ── Submit ───────────────────────────────────────
+  // ── Submit 
 
   async function onSubmit() {
     if (!validate()) return;
@@ -161,7 +161,7 @@ export default function HealthConditionsScreen() {
     }
   }
 
-  // ── UI ───────────────────────────────────────────
+  // ── UI 
 
   return (
     <KeyboardAvoidingView

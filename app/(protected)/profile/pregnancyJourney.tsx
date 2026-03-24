@@ -110,7 +110,7 @@ export default function PregnancyJourneySetup() {
             subtitle="This helps us tailor advice to your current stage."
           />
 
-          {/* ── Pregnancy stage ─────────────────────────────────── */}
+          {/* ── Pregnancy stage  */}
           <Controller
             control={control}
             name="pregnancy_stage"
@@ -133,7 +133,7 @@ export default function PregnancyJourneySetup() {
             )}
           />
 
-          {/* ── First pregnancy toggle ───────────────────────────── */}
+          {/* ── First pregnancy toggle */}
           <Controller
             control={control}
             name="first_pregnancy"
@@ -157,7 +157,7 @@ export default function PregnancyJourneySetup() {
             )}
           />
 
-          {/* ── Total pregnancies ────────────────────────────────── */}
+          {/* ── Total pregnancies */}
           <Controller
             control={control}
             name="total_pregnancies"
@@ -175,7 +175,7 @@ export default function PregnancyJourneySetup() {
             )}
           />
 
-          {/* ── Pregnant-only fields ─────────────────────────────── */}
+          {/* ── Pregnant-only fields  */}
           {isPregnant && (
             <>
               {/* Trimester */}
@@ -262,7 +262,7 @@ export default function PregnancyJourneySetup() {
             </>
           )}
 
-          {/* ── Continue ─────────────────────────────────────────── */}
+          {/* ── Continue  */}
           <TouchableOpacity
             className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
             activeOpacity={0.85}
@@ -278,7 +278,7 @@ export default function PregnancyJourneySetup() {
             )}
           </TouchableOpacity>
 
-          {/* ── Back ─────────────────────────────────────────────── */}
+          {/* ── Back */}
           <TouchableOpacity
             className="items-center mt-4"
             onPress={() => {

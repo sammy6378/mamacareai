@@ -48,6 +48,7 @@ export const authService = {
           data: {
             full_name: credentials.full_name,
           },
+          emailRedirectTo: "mamacareai://auth/callback",
         },
       });
 

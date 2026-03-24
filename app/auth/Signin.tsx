@@ -51,7 +51,7 @@ export default function Login() {
      return;
    }
 
-   router.replace("/home");
+   router.replace("/(protected)/(tabs)/home");
  }
 
   return (
@@ -66,10 +66,7 @@ export default function Login() {
       >
         <View className="px-6 pt-14">
           {/* Header */}
-          <View className="flex-row items-center justify-between mb-10">
-            <TouchableOpacity onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={24} color="#0F172A" />
-            </TouchableOpacity>
+          <View className="flex-row items-center justify-center mb-10">
             <Text className="text-lg font-semibold text-[#0F172A]">
               MamaCare AI
             </Text>

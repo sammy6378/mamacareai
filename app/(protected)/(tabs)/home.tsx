@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Types 
 
 interface QuickAction {
   icon: React.ComponentProps<typeof Ionicons>["name"];
@@ -35,7 +35,7 @@ type Profile = {
   due_date: string | null;
 };
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Constants 
 
 const QUICK_ACTIONS: QuickAction[] = [
   {
@@ -44,7 +44,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     sublabel: "View progress",
     color: "#6B7FD4",
     bg: "#EEF0FB",
-    route: "/Analytics",
+    route: "/(protected)/Analytics",
   },
   {
     icon: "clipboard-outline",
@@ -60,7 +60,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     sublabel: "Nutrition guide",
     color: "#D4842A",
     bg: "#FEF6EC",
-    route: "/Mealplans",
+    route: "/(protected)/Mealplans",
   },
 ];
 
@@ -70,7 +70,7 @@ const TRIMESTER_LABEL: Record<string, string> = {
   third: "Third Trimester",
 };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Helpers 
 
 function toDateStr(d: Date) {
   return d.toISOString().split("T")[0];
@@ -104,7 +104,7 @@ function getCalendarWeek() {
   return days;
 }
 
-// ── Skeleton placeholder ──────────────────────────────────────────────────────
+// ── Skeleton placeholder 
 
 function SkeletonBox({ w, h, radius = 8 }: { w: ViewStyle["width"]; h: number; radius?: number }) {
   const anim = useRef(new Animated.Value(0.4)).current;
@@ -129,7 +129,7 @@ function SkeletonBox({ w, h, radius = 8 }: { w: ViewStyle["width"]; h: number; r
   );
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Sub-components 
 
 function CalendarStrip() {
   const [selected, setSelected] = useState(toDateStr(new Date()));
@@ -428,7 +428,7 @@ function TipsSkeleton() {
   );
 }
 
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen 
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();

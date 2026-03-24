@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Constants 
 
 const APP_VERSION = "1.0.0";
 const BUILD = "2026.03";
@@ -69,7 +69,7 @@ const LINKS = [
   { label: "Rate the App", icon: "star-outline" as const, url: "https://mamacare.ai/rate" },
 ];
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Sub-components 
 
 function FeatureCard({ feature, index }: { feature: typeof FEATURES[number]; index: number }) {
   const scale = useRef(new Animated.Value(1)).current;
@@ -142,7 +142,7 @@ function LinkRow({ item }: { item: typeof LINKS[number] }) {
   );
 }
 
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen 
 
 export default function AboutScreen() {
   const insets = useSafeAreaInsets();

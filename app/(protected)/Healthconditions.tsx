@@ -17,7 +17,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Types ─
 
 type BloodGroup =
   | "A+"  | "A-"
@@ -33,7 +33,7 @@ type HealthForm = {
   previous_pregnancy_conditions: string[];
 };
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Constants 
 
 const BLOOD_GROUPS: BloodGroup[] = [
   "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "unknown",
@@ -73,7 +73,7 @@ const COMMON_PREV_CONDITIONS = [
   "Ectopic Pregnancy",
 ];
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Sub-components 
 
 function SectionLabel({ label, sub }: { label: string; sub?: string }) {
   return (
@@ -278,7 +278,7 @@ function SummaryPill({
   );
 }
 
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen 
 
 export default function HealthConditions() {
   const insets = useSafeAreaInsets();

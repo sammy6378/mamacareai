@@ -6,7 +6,7 @@ import { router } from "expo-router";
 export default function Splash() {
    useEffect(() => {
      const timer = setTimeout(() => {
-       router.replace("/onboarding/Onboarding-1");
+       router.replace("/onboarding");
      }, 3000);
 
      return () => clearTimeout(timer);
@@ -19,7 +19,7 @@ export default function Splash() {
       </View>
 
       {/* Title */}
-      <Text className="text-6xl font-extrabold text-[#0F172A] mb-4">
+      <Text className="text-5xl font-extrabold text-[#0F172A] mb-4">
         MamaCare AI
       </Text>
 

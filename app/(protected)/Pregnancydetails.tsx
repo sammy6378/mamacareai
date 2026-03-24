@@ -17,7 +17,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Types
 
 type PregnancyStage = "pregnant" | "postpartum" | "trying_to_conceive" | "not_pregnant";
 type TrimesterType = "first" | "second" | "third";
@@ -33,7 +33,7 @@ type PregnancyForm = {
 
 type FormErrors = Partial<Record<keyof PregnancyForm, string>>;
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Constants
 
 const PREGNANCY_STAGES: { value: PregnancyStage; label: string; icon: string; sub: string }[] = [
   { value: "pregnant", label: "Currently Pregnant", icon: "🤰", sub: "Expecting a baby" },
@@ -48,7 +48,7 @@ const TRIMESTERS: { value: TrimesterType; label: string; weeks: string; color: s
   { value: "third", label: "Third", weeks: "Weeks 27–40", color: "#D4842A", bg: "#FEF6EC" },
 ];
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Helpers 
 
 function getTrimesterFromWeek(week: number): TrimesterType {
   if (week <= 12) return "first";
@@ -80,7 +80,7 @@ function getWeeksLeft(week: number): number {
   return Math.max(0, 40 - week);
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Sub-components 
 
 function SectionLabel({ label }: { label: string }) {
   return (
@@ -358,7 +358,7 @@ function ToggleRow({
   );
 }
 
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen 
 
 export default function PregnancyDetails() {
   const insets = useSafeAreaInsets();

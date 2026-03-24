@@ -823,7 +823,7 @@ import {
   View,
 } from "react-native";
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Constants 
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
@@ -850,7 +850,7 @@ const TAG_COLORS: Record<string, { color: string; bg: string }> = {
   vegan:          { color: "#5C8F6B", bg: "#E0EFE4" },
 };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Helpers 
 
 function toDateStr(date: Date) {
   return date.toISOString().split("T")[0];
@@ -888,7 +888,7 @@ function totalNutrient(meals: MealPlan[], key: keyof MealPlan) {
   return meals.reduce((s, m) => s + ((m[key] as number) || 0), 0);
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Sub-components 
 
 function NutrientPill({ label, value, unit, color }: {
   label: string; value: number; unit: string; color: string;
@@ -915,7 +915,7 @@ function StarRating({ rating, onChange }: { rating: number | null; onChange: (r:
   );
 }
 
-// ── Meal Card ─────────────────────────────────────────────────────────────────
+// ── Meal Card 
 
 function MealCard({
   meal,
@@ -1020,7 +1020,7 @@ function MealCard({
 
           {meal.notes ? (
             <View className="mt-3 bg-background rounded-xl p-3">
-              <Text className="text-xs text-muted italic">"{meal.notes}"</Text>
+              <Text className="text-xs text-muted italic">&quot;{meal.notes}&quot;</Text>
             </View>
           ) : null}
 
@@ -1073,7 +1073,7 @@ function MealCard({
   );
 }
 
-// ── Add Meal Modal ────────────────────────────────────────────────────────────
+// ── Add Meal Modal
 
 function AddMealModal({
   visible,
@@ -1282,7 +1282,7 @@ function AddMealModal({
   );
 }
 
-// ── Main Screen ───────────────────────────────────────────────────────────────
+// ── Main Screen 
 
 export default function MealPlansScreen() {
   const { user } = useAuth();

@@ -1,12 +1,10 @@
 import Input from "@/components/ui/Input";
 import { authService } from "@/services/authService";
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -70,10 +68,7 @@ export default function Signup() {
       });
 
       if (error) {
-        Alert.alert(
-          "Signup Failed",
-          error || "Failed to create account.",
-        );
+        Alert.alert("Signup Failed", error || "Failed to create account.");
         return;
       }
 
@@ -93,32 +88,13 @@ export default function Signup() {
       className="flex-1 bg-background"
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
+      {/* Scrollable form content */}
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: 16 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View className="px-6 pt-14">
-          {/* Header */}
-          <View className="flex-row items-center justify-between mb-6">
-            <TouchableOpacity onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={24} color="#0F172A" />
-            </TouchableOpacity>
-            <Text className="text-lg font-semibold text-[#0F172A]">
-              MamaCare AI
-            </Text>
-            <View style={{ width: 24 }} />
-          </View>
-
-          {/* Hero illustration */}
-          <View className="items-center mb-6">
-            <Image
-              source={require("../../assets/img/signup2.png")}
-              className="w-48 h-48 rounded-2xl"
-              resizeMode="cover"
-            />
-          </View>
-
           {/* Title & subtitle */}
           <Text className="text-3xl font-bold text-[#0F172A] text-center mb-2">
             Join MamaCare AI
@@ -182,39 +158,26 @@ export default function Signup() {
             )}
           </TouchableOpacity>
 
-          {/* Log In Instead */}
-          <TouchableOpacity
-            className="border border-[#6B8F71] py-4 rounded-xl items-center mb-6"
-            activeOpacity={0.85}
-            onPress={() => router.push("/auth/Signin")}
-            disabled={loading}
-          >
-            <Text className="text-[#6B8F71] text-lg font-semibold">
-              Log In Instead
-            </Text>
-          </TouchableOpacity>
-
-          {/* Privacy badge */}
-          <View className="flex-row justify-center items-center mb-4 space-x-1">
-            <Ionicons
-              name="shield-checkmark-outline"
-              size={14}
-              color="#94A3B8"
-            />
-            <Text className="text-xs text-[#94A3B8] uppercase tracking-widest">
-              We protect your health information.
-            </Text>
+          {/* Sign In link */}
+          <View className="flex-row justify-center items-center space-x-1">
+            <Text className="text-[#475569] text-sm"> Not yet Registered? </Text>
+            <TouchableOpacity onPress={() => router.push("/auth/Signin")}>
+              <Text className="text-[#6B8F71] text-sm font-semibold">
+                Sign In
+              </Text>
+            </TouchableOpacity>
           </View>
-
-          {/* Terms */}
-          <Text className="text-center text-xs text-[#94A3B8]">
-            By signing up, you agree to our{" "}
-            <Text className="text-[#6B8F71] underline">Terms of Service</Text>{" "}
-            and <Text className="text-[#6B8F71] underline">Privacy Policy</Text>
-            .
-          </Text>
         </View>
       </ScrollView>
+
+      {/* Terms — pinned to bottom, outside ScrollView */}
+      <View className="px-6 pb-8 pt-3">
+        <Text className="text-center text-xs text-[#94A3B8]">
+          By signing up, you agree to our{" "}
+          <Text className="text-[#6B8F71] underline">Terms of Service</Text> and{" "}
+          <Text className="text-[#6B8F71] underline">Privacy Policy</Text>.
+        </Text>
+      </View>
     </KeyboardAvoidingView>
   );
 }
