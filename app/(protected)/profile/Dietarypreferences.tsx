@@ -1,21 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
 import OnboardingHeader from "@/components/ui/OnboardingHeader";
 import SelectOption from "@/components/ui/Selectoption";
 import TagInput from "@/components/ui/TagInput";
 import { DietaryPreferencesSchema } from "@/lib/validations";
 import { useDietaryDraft, useOnboardingStore } from "@/store/store";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 // ── Constants ─────────────────────────────────────────────────────
 
@@ -87,121 +80,117 @@ export default function DietaryPreferencesScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAwareScrollView
       className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      contentContainerStyle={{ paddingBottom: 48 }}
+      enableOnAndroid
+      enableAutomaticScroll
+      keyboardShouldPersistTaps="handled"
+      extraScrollHeight={40}
     >
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 48 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="px-4 pt-14">
-          <OnboardingHeader
-            step={3}
-            title="Your Dietary Preferences"
-            subtitle="We'll personalise your nutrition tips and meal suggestions."
-          />
+      <View className="px-4 pt-14">
+        <OnboardingHeader
+          step={3}
+          title="Your Dietary Preferences"
+          subtitle="We'll personalise your nutrition tips and meal suggestions."
+        />
 
-          {/* ── Diet Type */}
-          <Controller
-            control={control}
-            name="diet_type"
-            render={({ field: { value, onChange } }) => (
-              <SelectOption
-                label="Diet Type"
-                options={DIET_OPTIONS}
-                selected={value ?? null}
-                onSelect={onChange}
-                error={errors.diet_type?.message}
-              />
-            )}
-          />
+        {/* ── Diet Type */}
+        <Controller
+          control={control}
+          name="diet_type"
+          render={({ field: { value, onChange } }) => (
+            <SelectOption
+              label="Diet Type"
+              options={DIET_OPTIONS}
+              selected={value ?? null}
+              onSelect={onChange}
+              error={errors.diet_type?.message}
+            />
+          )}
+        />
 
-          {/* ── Water Intake */}
-          <Controller
-            control={control}
-            name="water_intake"
-            render={({ field: { value, onChange } }) => (
-              <SelectOption
-                label="Daily Water Intake"
-                options={WATER_OPTIONS}
-                selected={value ?? null}
-                onSelect={onChange}
-                error={errors.water_intake?.message}
-              />
-            )}
-          />
+        {/* ── Water Intake */}
+        <Controller
+          control={control}
+          name="water_intake"
+          render={({ field: { value, onChange } }) => (
+            <SelectOption
+              label="Daily Water Intake"
+              options={WATER_OPTIONS}
+              selected={value ?? null}
+              onSelect={onChange}
+              error={errors.water_intake?.message}
+            />
+          )}
+        />
 
-          {/* ── Food Restrictions */}
-          <Controller
-            control={control}
-            name="food_restrictions"
-            render={({ field: { value, onChange } }) => (
-              <TagInput
-                label="Food Restrictions"
-                tags={value ?? []}
-                suggestions={COMMON_RESTRICTIONS}
-                onAdd={(tag) => onChange([...(value ?? []), tag])}
-                onRemove={(tag) =>
-                  onChange((value ?? []).filter((t) => t !== tag))
-                }
-                placeholder="Add a restriction..."
-              />
-            )}
-          />
+        {/* ── Food Restrictions */}
+        <Controller
+          control={control}
+          name="food_restrictions"
+          render={({ field: { value, onChange } }) => (
+            <TagInput
+              label="Food Restrictions"
+              tags={value ?? []}
+              suggestions={COMMON_RESTRICTIONS}
+              onAdd={(tag) => onChange([...(value ?? []), tag])}
+              onRemove={(tag) =>
+                onChange((value ?? []).filter((t) => t !== tag))
+              }
+              placeholder="Add a restriction..."
+            />
+          )}
+        />
 
-          {/* ── Food Allergies */}
-          <Controller
-            control={control}
-            name="food_allergies"
-            render={({ field: { value, onChange } }) => (
-              <TagInput
-                label="Food Allergies"
-                tags={value ?? []}
-                suggestions={COMMON_ALLERGIES}
-                onAdd={(tag) => onChange([...(value ?? []), tag])}
-                onRemove={(tag) =>
-                  onChange((value ?? []).filter((t) => t !== tag))
-                }
-                placeholder="Add an allergy..."
-              />
-            )}
-          />
+        {/* ── Food Allergies */}
+        <Controller
+          control={control}
+          name="food_allergies"
+          render={({ field: { value, onChange } }) => (
+            <TagInput
+              label="Food Allergies"
+              tags={value ?? []}
+              suggestions={COMMON_ALLERGIES}
+              onAdd={(tag) => onChange([...(value ?? []), tag])}
+              onRemove={(tag) =>
+                onChange((value ?? []).filter((t) => t !== tag))
+              }
+              placeholder="Add an allergy..."
+            />
+          )}
+        />
 
-          {/* ── Back / Continue */}
-          <View className="flex-row gap-3 mt-2">
-            <TouchableOpacity
-              className="flex-1 border border-[#6B8F71] py-4 rounded-xl items-center"
-              activeOpacity={0.85}
-              onPress={() => {
-                goBack();
-                router.back();
-              }}
-              disabled={isSubmitting}
-            >
-              <Text className="text-[#6B8F71] text-lg font-semibold">
-                ← Back
+        {/* ── Back / Continue */}
+        <View className="flex-row gap-3 mt-2">
+          <TouchableOpacity
+            className="flex-1 border border-[#6B8F71] py-4 rounded-xl items-center"
+            activeOpacity={0.85}
+            onPress={() => {
+              goBack();
+              router.back();
+            }}
+            disabled={isSubmitting}
+          >
+            <Text className="text-[#6B8F71] text-lg font-semibold">← Back</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-2 flex-1 bg-[#6B8F71] py-4 rounded-xl items-center"
+            activeOpacity={0.85}
+            onPress={handleSubmit(onSubmit)}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-lg font-semibold">
+                Continue →
               </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="flex-2 flex-1 bg-[#6B8F71] py-4 rounded-xl items-center"
-              activeOpacity={0.85}
-              onPress={handleSubmit(onSubmit)}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color="white" />
-              ) : (
-                <Text className="text-white text-lg font-semibold">
-                  Continue →
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
+            )}
+          </TouchableOpacity>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </View>
+    </KeyboardAwareScrollView>
   );
 }

@@ -5,13 +5,11 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 export default function Signup() {
   const [fullName, setFullName] = useState("");
@@ -84,91 +82,88 @@ export default function Signup() {
   }
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAwareScrollView
       className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      contentContainerStyle={{ paddingBottom: 48 }}
+      enableOnAndroid
+      enableAutomaticScroll
+      keyboardShouldPersistTaps="handled"
+      extraScrollHeight={40}
     >
-      {/* Scrollable form content */}
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 16 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="px-6 pt-14">
-          {/* Title & subtitle */}
-          <Text className="text-3xl font-bold text-[#0F172A] text-center mb-2">
-            Join MamaCare AI
-          </Text>
-          <Text className="text-[#475569] text-center text-base leading-6 mb-8">
-            Empowering your motherhood journey with{"\n"}AI-driven care.
-          </Text>
+      <View className="px-6 pt-14">
+        {/* Title & subtitle */}
+        <Text className="text-3xl font-bold text-[#0F172A] text-center mb-2">
+          Join MamaCare AI
+        </Text>
+        <Text className="text-[#475569] text-center text-base leading-6 mb-8">
+          Empowering your motherhood journey with{"\n"}AI-driven care.
+        </Text>
 
-          {/* Form fields */}
-          <Input
-            label="Full Name"
-            placeholder="Jane Doe"
-            autoCapitalize="words"
-            value={fullName}
-            onChangeText={setFullName}
-            error={errors.fullName}
-          />
+        {/* Form fields */}
+        <Input
+          label="Full Name"
+          placeholder="Jane Doe"
+          autoCapitalize="words"
+          value={fullName}
+          onChangeText={setFullName}
+          error={errors.fullName}
+        />
 
-          <Input
-            label="Email"
-            placeholder="example@email.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={emailOrPhone}
-            onChangeText={setEmailOrPhone}
-            error={errors.emailOrPhone}
-          />
+        <Input
+          label="Email"
+          placeholder="example@email.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          value={emailOrPhone}
+          onChangeText={setEmailOrPhone}
+          error={errors.emailOrPhone}
+        />
 
-          <Input
-            label="Password"
-            placeholder="Create a password"
-            isPassword
-            value={password}
-            onChangeText={setPassword}
-            error={errors.password}
-          />
+        <Input
+          label="Password"
+          placeholder="Create a password"
+          isPassword
+          value={password}
+          onChangeText={setPassword}
+          error={errors.password}
+        />
 
-          <Input
-            label="Confirm Password"
-            placeholder="Repeat password"
-            isPassword
-            icon="lock-closed-outline"
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            error={errors.confirmPassword}
-          />
+        <Input
+          label="Confirm Password"
+          placeholder="Repeat password"
+          isPassword
+          icon="lock-closed-outline"
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          error={errors.confirmPassword}
+        />
 
-          {/* Create Account CTA */}
-          <TouchableOpacity
-            className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2 mb-3"
-            activeOpacity={0.85}
-            onPress={handleCreateAccount}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <Text className="text-white text-lg font-semibold">
-                Create Account
-              </Text>
-            )}
+        {/* Create Account CTA */}
+        <TouchableOpacity
+          className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2 mb-3"
+          activeOpacity={0.85}
+          onPress={handleCreateAccount}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text className="text-white text-lg font-semibold">
+              Create Account
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        {/* Sign In link */}
+        <View className="flex-row justify-center items-center space-x-1">
+          <Text className="text-[#475569] text-sm"> Not yet Registered? </Text>
+          <TouchableOpacity onPress={() => router.push("/auth/Signin")}>
+            <Text className="text-[#6B8F71] text-sm font-semibold">
+              Sign In
+            </Text>
           </TouchableOpacity>
-
-          {/* Sign In link */}
-          <View className="flex-row justify-center items-center space-x-1">
-            <Text className="text-[#475569] text-sm"> Not yet Registered? </Text>
-            <TouchableOpacity onPress={() => router.push("/auth/Signin")}>
-              <Text className="text-[#6B8F71] text-sm font-semibold">
-                Sign In
-              </Text>
-            </TouchableOpacity>
-          </View>
         </View>
-      </ScrollView>
+      </View>
 
       {/* Terms — pinned to bottom, outside ScrollView */}
       <View className="px-6 pb-8 pt-3">
@@ -178,6 +173,6 @@ export default function Signup() {
           <Text className="text-[#6B8F71] underline">Privacy Policy</Text>.
         </Text>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAwareScrollView>
   );
 }

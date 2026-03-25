@@ -144,7 +144,7 @@ function CalendarStrip() {
             <TouchableOpacity
               key={dateStr}
               onPress={() => setSelected(dateStr)}
-              className="flex-1 items-center mx-0.5 py-2.5 rounded-2xl"
+              className="flex-1 items-center mx-0.5 py-2.5 rounded-full"
               style={{
                 backgroundColor: isSelected
                   ? "#6B8F71"
@@ -387,6 +387,7 @@ function TipCard({ tip }: { tip: DailyTip }) {
         shadowRadius: 8,
         elevation: 3,
       }}
+      onPress={() => router.push("/(protected)/Dailytips")}
     >
       <View className="w-12 h-12 rounded-xl bg-[#F3F1EC] items-center justify-center mr-4">
         <Text style={{ fontSize: 20 }}>💡</Text>

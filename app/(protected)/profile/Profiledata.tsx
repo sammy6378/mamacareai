@@ -14,13 +14,11 @@ import { router } from "expo-router";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 export default function ProfileSetup() {
   const { user } = useAuth();
@@ -80,113 +78,107 @@ export default function ProfileSetup() {
 
   // ── UI 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAwareScrollView
       className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      contentContainerStyle={{ paddingBottom: 48 }}
+      enableOnAndroid
+      enableAutomaticScroll
+      keyboardShouldPersistTaps="handled"
+      extraScrollHeight={40}
     >
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 48 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="px-4 pt-14">
-          <OnboardingHeader
-            step={1}
-            title="Tell Us About You"
-            subtitle="Help us personalise your MamaCare experience."
-          />
+      <View className="px-4 pt-14">
+        <OnboardingHeader
+          step={1}
+          title="Tell Us About You"
+          subtitle="Help us personalise your MamaCare experience."
+        />
 
-          {/* ── Read-only: Full Name  */}
-          <View className="mb-5">
-            <Text className="text-sm font-medium text-[#0F172A] mb-2">
-              Full Name
-            </Text>
-            <View className="flex-row items-center bg-[#EEECEA] border border-[#E2E0DA] rounded-xl px-4 h-14">
-              <Text className="flex-1 text-[#0F172A] text-base">
-                {fullName}
-              </Text>
-              <Ionicons name="lock-closed-outline" size={16} color="#CBD5E1" />
-            </View>
+        {/* ── Read-only: Full Name  */}
+        <View className="mb-5">
+          <Text className="text-sm font-medium text-[#0F172A] mb-2">
+            Full Name
+          </Text>
+          <View className="flex-row items-center bg-[#EEECEA] border border-[#E2E0DA] rounded-xl px-4 h-14">
+            <Text className="flex-1 text-[#0F172A] text-base">{fullName}</Text>
+            <Ionicons name="lock-closed-outline" size={16} color="#CBD5E1" />
           </View>
-
-          {/* ── Read-only: Email */}
-          <View className="mb-5">
-            <Text className="text-sm font-medium text-[#0F172A] mb-2">
-              Email Address
-            </Text>
-            <View className="flex-row items-center bg-[#EEECEA] border border-[#E2E0DA] rounded-xl px-4 h-14">
-              <Text className="flex-1 text-[#0F172A] text-base">{email}</Text>
-              <Ionicons name="lock-closed-outline" size={16} color="#CBD5E1" />
-            </View>
-          </View>
-
-          {/* ── Age ─────*/}
-          <Controller
-            control={control}
-            name="age"
-            render={({ field: { onChange, value } }) => (
-              <Input
-                label="Age"
-                placeholder="e.g. 28"
-                keyboardType="number-pad"
-                value={value !== undefined ? String(value) : ""}
-                onChangeText={(v) => onChange(v ? parseInt(v, 10) : undefined)}
-                error={errors.age?.message}
-              />
-            )}
-          />
-
-          {/* ── Phone ───*/}
-          <Controller
-            control={control}
-            name="phone"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Phone Number"
-                placeholder="+254 712 345 678"
-                keyboardType="phone-pad"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.phone?.message}
-              />
-            )}
-          />
-
-          {/* ── Location */}
-          <Controller
-            control={control}
-            name="location"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Location"
-                placeholder="e.g. Nairobi, Kenya"
-                icon="location-outline"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.location?.message}
-              />
-            )}
-          />
-
-          {/* ── Continue */}
-          <TouchableOpacity
-            className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
-            activeOpacity={0.85}
-            onPress={handleSubmit(onSubmit)}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <Text className="text-white text-lg font-semibold">
-                Continue →
-              </Text>
-            )}
-          </TouchableOpacity>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+        {/* ── Read-only: Email */}
+        <View className="mb-5">
+          <Text className="text-sm font-medium text-[#0F172A] mb-2">
+            Email Address
+          </Text>
+          <View className="flex-row items-center bg-[#EEECEA] border border-[#E2E0DA] rounded-xl px-4 h-14">
+            <Text className="flex-1 text-[#0F172A] text-base">{email}</Text>
+            <Ionicons name="lock-closed-outline" size={16} color="#CBD5E1" />
+          </View>
+        </View>
+
+        {/* ── Age ─────*/}
+        <Controller
+          control={control}
+          name="age"
+          render={({ field: { onChange, value } }) => (
+            <Input
+              label="Age"
+              placeholder="e.g. 28"
+              keyboardType="number-pad"
+              value={value !== undefined ? String(value) : ""}
+              onChangeText={(v) => onChange(v ? parseInt(v, 10) : undefined)}
+              error={errors.age?.message}
+            />
+          )}
+        />
+
+        {/* ── Phone ───*/}
+        <Controller
+          control={control}
+          name="phone"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <Input
+              label="Phone Number"
+              placeholder="+254 712 345 678"
+              keyboardType="phone-pad"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={errors.phone?.message}
+            />
+          )}
+        />
+
+        {/* ── Location */}
+        <Controller
+          control={control}
+          name="location"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <Input
+              label="Location"
+              placeholder="e.g. Nairobi, Kenya"
+              icon="location-outline"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={errors.location?.message}
+            />
+          )}
+        />
+
+        {/* ── Continue */}
+        <TouchableOpacity
+          className="bg-[#6B8F71] py-4 rounded-xl items-center mt-2"
+          activeOpacity={0.85}
+          onPress={handleSubmit(onSubmit)}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text className="text-white text-lg font-semibold">Continue →</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+    </KeyboardAwareScrollView>
   );
 }

@@ -1,20 +1,23 @@
+import Input from "@/components/ui/Input";
+import { authService } from "@/services/authService";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import Input from "@/components/ui/Input";
-import { authService } from "@/services/authService";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [errors, setErrors] = useState<{
     email?: string;
@@ -36,23 +39,32 @@ export default function Login() {
     return Object.keys(newErrors).length === 0;
   }
 
- async function handleLogin() {
-   if (!validate()) return;
+  async function handleLogin() {
+    if (!validate()) return;
 
-   const result = await authService.signIn({
-     email,
-     password,
-   });
+    setLoading(true);
+    try {
+      const result = await authService.signIn({
+        email,
+        password,
+      });
 
-   if (result.error) {
-     setErrors({
-       email: "Invalid email or password",
-     });
-     return;
-   }
-
-   router.replace("/(protected)/(tabs)/home");
- }
+      if (result.error) {
+        setErrors({
+          email: "Invalid email or password",
+        });
+        return;
+      }
+      router.replace("/(protected)/(tabs)/home");
+    } catch (error: any) {
+      Alert.alert(
+        "Signin Failed",
+        error.message || "Something went wrong. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <KeyboardAvoidingView
@@ -124,8 +136,13 @@ export default function Login() {
             className="bg-[#6B8F71] py-4 rounded-xl items-center mb-8"
             activeOpacity={0.85}
             onPress={handleLogin}
+            disabled={loading}
           >
-            <Text className="text-white text-lg font-semibold">Log In</Text>
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-lg font-semibold">Log In</Text>
+            )}
           </TouchableOpacity>
 
           {/* Create account link */}

@@ -12,6 +12,14 @@ export interface UserContext {
   age?: number | null;
 }
 
+export interface GroqChatOptions {
+  conversation: GroqChatMessage[];
+  userContext?: UserContext;
+  userQuery?: string;
+  symptoms?: string[];
+  customSystemPrompt?: string;
+}
+
 // ── Fetch user context from Supabase ──────────────────────────────────────────
 
 export async function fetchUserContext(): Promise<UserContext | undefined> {
@@ -40,6 +48,8 @@ export async function fetchUserContext(): Promise<UserContext | undefined> {
 }
 
 // ── System prompt builder ─────────────────────────────────────────────────────
+// Accepts only `user` — extra args (userQuery, symptoms) are handled by the
+// agent layer and passed in via `customSystemPrompt` instead.
 
 function buildSystemPrompt(user?: UserContext): string {
   const basePrompt = `You are MamaCare AI, a calm and supportive pregnancy and maternal wellness assistant.
@@ -96,11 +106,11 @@ export interface GroqChatMessage {
 }
 
 interface GroqChatCompletionResponse {
-  choices?: Array<{
+  choices?: {
     message?: {
       content?: string;
     };
-  }>;
+  }[];
   error?: {
     message?: string;
   };
@@ -130,9 +140,15 @@ function getGroqApiKey(): string {
 // ── Main export ───────────────────────────────────────────────────────────────
 
 export async function getGroqChatCompletion(
-  conversation: GroqChatMessage[],
-  userContext?: UserContext,
+  options: GroqChatOptions,
 ): Promise<string> {
+  const { conversation, userContext, customSystemPrompt } = options;
+
+  // If a fully-built system prompt is provided (e.g. from MamaCareAgent),
+  // use it directly. Otherwise build the default one from userContext.
+  const systemPrompt: string =
+    customSystemPrompt ?? buildSystemPrompt(userContext);
+
   const response = await fetch(GROQ_API_URL, {
     method: "POST",
     headers: {
@@ -142,11 +158,8 @@ export async function getGroqChatCompletion(
     body: JSON.stringify({
       model: process.env.EXPO_PUBLIC_GROQ_MODEL ?? "llama-3.3-70b-versatile",
       temperature: 0.5,
-      max_tokens: 700,
-      messages: [
-        { role: "system", content: buildSystemPrompt(userContext) },
-        ...conversation,
-      ],
+      max_tokens: 800,
+      messages: [{ role: "system", content: systemPrompt }, ...conversation],
     }),
   });
 

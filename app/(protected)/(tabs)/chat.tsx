@@ -262,7 +262,7 @@ const SuggestedPrompts = ({ onSend }: { onSend: (text: string) => void }) => (
   </View>
 );
 
-// ── Suggested prompts 
+// ── Suggested prompts
 
 const SUGGESTED = [
   "What foods should I avoid?",
@@ -276,7 +276,7 @@ const SUGGESTED = [
 export default function Chat() {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);
-    const flatListRef = useRef<FlatList>(null);
+  const flatListRef = useRef<FlatList>(null);
 
   const [userContext, setUserContext] = useState<UserContext | undefined>();
   const [contextLoaded, setContextLoaded] = useState(false);
@@ -306,10 +306,7 @@ export default function Chat() {
       // Update the greeting with real name once profile is loaded
       setMessages((prev) => {
         if (prev[0]?.id !== "1") return prev;
-        return [
-          { ...prev[0], text: buildGreeting(context) },
-          ...prev.slice(1),
-        ];
+        return [{ ...prev[0], text: buildGreeting(context) }, ...prev.slice(1)];
       });
     }
 
@@ -352,7 +349,10 @@ export default function Chat() {
       }));
 
       // Pass userContext so every reply is personalized
-      const reply = await getGroqChatCompletion(conversation, userContext);
+      const reply = await getGroqChatCompletion({
+        conversation,
+        userContext,
+      });
 
       setMessages((prev) => [
         ...prev,
@@ -440,7 +440,6 @@ export default function Chat() {
             onChangeText={setInput}
             multiline={false}
             returnKeyType="send"
-           
             onSubmitEditing={() => send()}
           />
 
@@ -459,7 +458,7 @@ export default function Chat() {
           </TouchableOpacity>
         </View>
       </View>
-       {/* </KeyboardAvoidingView> */}
+      {/* </KeyboardAvoidingView> */}
     </View>
   );
 }

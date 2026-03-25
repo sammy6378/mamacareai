@@ -1,11 +1,12 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, createJSONStorage } from "zustand/middleware";
 import type {
   DietaryPreferencesInput,
   HealthConditionsInput,
   PregnancyJourneyInput,
   UserProfileInput,
 } from "../lib/validations";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -93,7 +94,8 @@ export const useOnboardingStore = create<OnboardingState & OnboardingActions>()(
       reset: () => set(initialState),
     }),
     {
-      name: "onboarding", // localStorage key
+      name: "onboarding",
+      storage: createJSONStorage(() => AsyncStorage),
     },
   ),
 );

@@ -2,9 +2,9 @@ import { Tabs } from "expo-router";
 import { View, Text, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-// ── Tab icon + label 
-
 type IoniconsName = React.ComponentProps<typeof Ionicons>["name"];
+
+const TAB_HEIGHT = Platform.OS === "ios" ? 84 : 64;
 
 function TabIcon({
   name,
@@ -16,33 +16,40 @@ function TabIcon({
   label: string;
 }) {
   return (
-    <View className="items-center justify-center pt-1" style={{ width: "100%" }}>
-      {/* Active indicator pill behind icon */}
-      {focused && (
-        <View
-          className="absolute -top-1 w-10 h-10 rounded-full bg-[#E8EFE9]"
-          style={{ zIndex: 0 }}
+    <View style={{ alignItems: "center", justifyContent: "center", width: 60 }}>
+      {/* Active pill behind icon */}
+      <View
+        style={{
+          width: 44,
+          height: 28,
+          borderRadius: 14,
+          backgroundColor: focused ? "#EEF4EF" : "transparent",
+          alignItems: "center",
+          justifyContent: "center",
+          marginBottom: 3,
+        }}
+      >
+        <Ionicons
+          name={focused ? name : (`${name}-outline` as IoniconsName)}
+          size={20}
+          color={focused ? "#6B8F71" : "#94A3B8"}
         />
-      )}
+      </View>
 
-      <Ionicons
-        name={focused ? name : (`${name}-outline` as IoniconsName)}
-        size={22}
-        color={focused ? "#6B8F71" : "#94A3B8"}
-        style={{ zIndex: 1 }}
-      />
       <Text
-        className={`text-[10px] mt-0.5 font-medium ${
-          focused ? "text-[#6B8F71]" : "text-[#94A3B8]"
-        }`}
+        numberOfLines={1}
+        style={{
+          fontSize: 10,
+          fontWeight: focused ? "600" : "400",
+          color: focused ? "#6B8F71" : "#94A3B8",
+          letterSpacing: 0.3,
+        }}
       >
         {label}
       </Text>
     </View>
   );
 }
-
-// ── Layout
 
 export default function TabsLayout() {
   return (
@@ -51,18 +58,21 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarShowLabel: false,
         tabBarStyle: {
-          backgroundColor: "#fff",
+          backgroundColor: "#FFFFFF",
           borderTopWidth: 1,
           borderTopColor: "#F1EFE9",
-          height: Platform.OS === "ios" ? 84 : 64,
+          height: TAB_HEIGHT,
           paddingBottom: Platform.OS === "ios" ? 24 : 8,
           paddingTop: 8,
-          // Soft shadow
-          shadowColor: "#0F172A",
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.06,
-          shadowRadius: 12,
-          elevation: 12,
+          paddingHorizontal: 4,
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.04,
+          shadowRadius: 8,
+          elevation: 10,
+        },
+        tabBarItemStyle: {
+          paddingHorizontal: 0,
         },
       }}
     >
@@ -84,31 +94,11 @@ export default function TabsLayout() {
         }}
       />
 
-      {/* Centre FAB-style chat button */}
       <Tabs.Screen
         name="chat"
         options={{
           tabBarIcon: ({ focused }) => (
-            <View
-              className="items-center justify-center rounded-full"
-              style={{
-                width: 52,
-                height: 52,
-                marginBottom: Platform.OS === "ios" ? 12 : 4,
-                backgroundColor: "#6B8F71",
-                shadowColor: "#6B8F71",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.4,
-                shadowRadius: 10,
-                elevation: 8,
-              }}
-            >
-              <Ionicons
-                name={focused ? "sparkles" : "sparkles-outline"}
-                size={22}
-                color="#fff"
-              />
-            </View>
+            <TabIcon name="chatbubbles" focused={focused} label="Chat" />
           ),
         }}
       />

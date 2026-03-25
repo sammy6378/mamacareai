@@ -66,7 +66,7 @@ import { supabase } from "@/config/superbase";
 export const getDailyTips = async (limit?: number): Promise<DailyTip[]> => {
   try {
     let query = supabase
-      .from("daily_tips") // ✅ fixed: was "dailytips"
+      .from("daily_tips")
       .select("*")
       .order("updated_at", { ascending: false });
 
@@ -95,7 +95,7 @@ export const getDailyTipsByCategory = async (
 ): Promise<DailyTip[]> => {
   try {
     const { data, error } = await supabase
-      .from("daily_tips") // ✅ fixed: was "dailytips"
+      .from("daily_tips")
       .select("*")
       .eq("category", category)
       .order("updated_at", { ascending: false });
