@@ -112,6 +112,16 @@ export const authService = {
     }
   },
 
+  async getUser(): Promise<AuthResult<User | null>> {
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error) return { data: null, error: parseError(error) };
+      return { data: data.user, error: null };
+    } catch (err) {
+      return { data: null, error: parseError(err) };
+    }
+  },
+
   // ── Password reset ───────────────────────────────────────────────
 
   async resetPassword(email: string): Promise<AuthResult> {
@@ -119,6 +129,31 @@ export const authService = {
       const { error } = await supabase.auth.resetPasswordForEmail(email);
       if (error) return { data: null, error: parseError(error) };
       return { data: null, error: null };
+    } catch (err) {
+      return { data: null, error: parseError(err) };
+    }
+  },
+
+  async isSessionValid(): Promise<boolean> {
+    const { data: session } = await this.getSession();
+    if (!session) return false;
+
+    // Check if token is expired
+    const expiresAt = session.expires_at;
+    if (expiresAt) {
+      const now = Math.floor(Date.now() / 1000);
+      return now < expiresAt;
+    }
+
+    return true;
+  },
+
+  // Optional: Manually refresh token
+  async refreshSession(): Promise<AuthResult<Session | null>> {
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      if (error) return { data: null, error: parseError(error) };
+      return { data: data.session, error: null };
     } catch (err) {
       return { data: null, error: parseError(err) };
     }

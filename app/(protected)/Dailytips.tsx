@@ -1,15 +1,16 @@
 import type { DailyTip, DailyTipCategory } from "@/components/types/all_types";
 import { getDailyTips } from "@/services/dailyTipsService";
 import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    RefreshControl,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -80,40 +81,38 @@ function TipCard({ tip }: { tip: DailyTip }) {
         <Text className="text-xs text-[#94A3B8]">Updated {formattedDate}</Text>
       </View>
 
-      <Text className="text-base font-bold text-[#0F172A] mb-2">{tip.title}</Text>
-      <Text className="text-sm leading-6 text-[#475569]">{tip.description}</Text>
+      <Text className="text-base font-bold text-[#0F172A] mb-2">
+        {tip.title}
+      </Text>
+      <Text className="text-sm leading-6 text-[#475569]">
+        {tip.description}
+      </Text>
     </View>
   );
 }
 
 export default function Dailytips() {
   const insets = useSafeAreaInsets();
-  const [tips, setTips] = useState<DailyTip[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<DailyTipCategory>(null);
+  const [selectedCategory, setSelectedCategory] =
+    useState<DailyTipCategory>(null);
 
-  const loadTips = useCallback(async () => {
-    try {
-      setError(null);
-      const data = await getDailyTips();
-      setTips(data);
-    } catch (e: any) {
-      setError(e.message || "Failed to load tips");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadTips();
-  }, [loadTips]);
+  const {
+    data: tips = [],
+    isLoading,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: ["daily-tips"],
+    queryFn: () => getDailyTips(),
+    staleTime: 1000 * 60 * 10,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+  });
 
   const filteredTips = useMemo(() => {
     if (!selectedCategory) return tips;
-    return tips.filter((tip) => tip.category === selectedCategory);
+    return tips.filter((tip: DailyTip) => tip.category === selectedCategory);
   }, [tips, selectedCategory]);
 
   const categories: DailyTipCategory[] = [
@@ -125,9 +124,8 @@ export default function Dailytips() {
   ];
 
   const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    loadTips();
-  }, [loadTips]);
+    refetch();
+  }, [refetch]);
 
   return (
     <View className="flex-1 bg-background">
@@ -135,10 +133,11 @@ export default function Dailytips() {
         className="px-4 pb-4 border-b border-[#ECEBE7]"
         style={{ paddingTop: insets.top + 12 }}
       >
-        {/* route back */}
+        {/* back */}
         <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color="#0F172A" />
+          <Ionicons name="arrow-back" size={24} color="#0F172A" />
         </TouchableOpacity>
+
         <Text className="text-[28px] font-bold text-[#0F172A]">Daily Tips</Text>
         <Text className="text-sm text-[#64748B] mt-1">
           Evidence-based suggestions for your pregnancy journey.
@@ -147,12 +146,21 @@ export default function Dailytips() {
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 14, paddingBottom: 32 }}
+        contentContainerStyle={{
+          paddingHorizontal: 12,
+          paddingTop: 14,
+          paddingBottom: 32,
+        }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#6B8F71" />
+          <RefreshControl
+            refreshing={isFetching}
+            onRefresh={onRefresh}
+            tintColor="#6B8F71"
+          />
         }
         showsVerticalScrollIndicator={false}
       >
+        {/* Categories */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -161,6 +169,7 @@ export default function Dailytips() {
           {categories.map((category) => {
             const isSelected = selectedCategory === category;
             const label = category ? CATEGORY_LABELS[category] : "All";
+
             return (
               <TouchableOpacity
                 key={category ?? "all"}
@@ -182,38 +191,50 @@ export default function Dailytips() {
           })}
         </ScrollView>
 
-        {loading ? (
+        {/* Loading */}
+        {isLoading ? (
           <View className="items-center justify-center py-20">
             <ActivityIndicator size="large" color="#6B8F71" />
-            <Text className="text-sm text-[#64748B] mt-3">Loading daily tips...</Text>
+            <Text className="text-sm text-[#64748B] mt-3">
+              Loading daily tips...
+            </Text>
           </View>
         ) : error ? (
           <View className="bg-[#FEF2F2] border border-[#FECACA] rounded-2xl p-4 mt-3">
             <View className="flex-row items-center mb-2">
               <Ionicons name="alert-circle-outline" size={18} color="#B91C1C" />
-              <Text className="text-sm font-semibold text-[#B91C1C] ml-2">Could not load tips</Text>
+              <Text className="text-sm font-semibold text-[#B91C1C] ml-2">
+                Could not load tips
+              </Text>
             </View>
-            <Text className="text-sm text-[#7F1D1D] mb-3">{error}</Text>
+
+            <Text className="text-sm text-[#7F1D1D] mb-3">
+              {error instanceof Error ? error.message : "Something went wrong"}
+            </Text>
+
             <TouchableOpacity
-              onPress={() => {
-                setLoading(true);
-                loadTips();
-              }}
+              onPress={() => refetch()}
               className="self-start px-4 py-2 rounded-lg bg-[#B91C1C]"
             >
-              <Text className="text-white text-xs font-semibold">Try Again</Text>
+              <Text className="text-white text-xs font-semibold">
+                Try Again
+              </Text>
             </TouchableOpacity>
           </View>
         ) : filteredTips.length === 0 ? (
           <View className="items-center justify-center py-20 px-6">
             <Ionicons name="leaf-outline" size={28} color="#94A3B8" />
-            <Text className="text-base font-semibold text-[#0F172A] mt-3 mb-1">No tips yet</Text>
+            <Text className="text-base font-semibold text-[#0F172A] mt-3 mb-1">
+              No tips yet
+            </Text>
             <Text className="text-sm text-[#64748B] text-center">
               No tips match this category right now. Pull down to refresh.
             </Text>
           </View>
         ) : (
-          filteredTips.map((tip) => <TipCard key={tip.id} tip={tip} />)
+          filteredTips.map((tip: DailyTip) => (
+            <TipCard key={tip.id} tip={tip} />
+          ))
         )}
       </ScrollView>
     </View>

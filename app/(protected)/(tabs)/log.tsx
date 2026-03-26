@@ -8,6 +8,7 @@ import {
   saveSymptomLog,
 } from "@/services/symptomLogService";
 import { Ionicons } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -237,6 +238,7 @@ type FormState = Omit<
 export default function SymptomLogScreen() {
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -296,6 +298,7 @@ async function handleSave() {
       setLoading(false);
       return;
     }
+    queryClient.invalidateQueries({ queryKey: ["symptom-logs"] });
 
     console.log("✅ Symptom log saved:", data?.id);
 

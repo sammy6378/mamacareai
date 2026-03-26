@@ -1,17 +1,18 @@
 import { supabase } from "@/config/superbase";
 import { useAuth } from "@/context/authContext";
+import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-    ActivityIndicator,
-    Dimensions,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Dimensions,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
-// ── Types 
+// ── Types
 
 type WaterIntake = "less_than_1L" | "1_to_2L" | "2_to_3L" | "more_than_3L";
 type Mood = "happy" | "sad" | "anxious" | "irritable" | "neutral";
@@ -33,7 +34,7 @@ type SymptomLog = {
   created_at: string;
 };
 
-// ── Constants 
+// ── Constants
 
 const MOOD_EMOJI: Record<Mood, string> = {
   happy: "😊",
@@ -79,11 +80,15 @@ const WATER_FILL: Record<WaterIntake, number> = {
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
-// ── Helpers 
+// ── Helpers
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function getTopSymptoms(logs: SymptomLog[]) {
@@ -101,14 +106,16 @@ function getTopSymptoms(logs: SymptomLog[]) {
 function getAvgPainLevel(logs: SymptomLog[]) {
   const withPain = logs.filter((l) => l.pain_level !== null);
   if (!withPain.length) return null;
-  const avg = withPain.reduce((s, l) => s + (l.pain_level || 0), 0) / withPain.length;
+  const avg =
+    withPain.reduce((s, l) => s + (l.pain_level || 0), 0) / withPain.length;
   return Math.round(avg * 10) / 10;
 }
 
 function getAvgSleep(logs: SymptomLog[]) {
   const withSleep = logs.filter((l) => l.sleep_hours !== null);
   if (!withSleep.length) return null;
-  const avg = withSleep.reduce((s, l) => s + (l.sleep_hours || 0), 0) / withSleep.length;
+  const avg =
+    withSleep.reduce((s, l) => s + (l.sleep_hours || 0), 0) / withSleep.length;
   return Math.round(avg * 10) / 10;
 }
 
@@ -120,7 +127,7 @@ function getMoodDistribution(logs: SymptomLog[]) {
   return counts;
 }
 
-// ── Sub-components 
+// ── Sub-components
 
 function StatCard({
   label,
@@ -136,7 +143,10 @@ function StatCard({
   return (
     <View
       className="flex-1 rounded-2xl p-4"
-      style={{ backgroundColor: accent || "#F0F4F1", minWidth: (SCREEN_WIDTH - 56) / 2 }}
+      style={{
+        backgroundColor: accent || "#F0F4F1",
+        minWidth: (SCREEN_WIDTH - 56) / 2,
+      }}
     >
       <Text className="text-xs font-medium text-muted mb-1">{label}</Text>
       <Text className="text-2xl font-bold text-dark">{value}</Text>
@@ -151,7 +161,15 @@ function SectionTitle({ title }: { title: string }) {
   );
 }
 
-function SymptomBar({ name, count, max }: { name: string; count: number; max: number }) {
+function SymptomBar({
+  name,
+  count,
+  max,
+}: {
+  name: string;
+  count: number;
+  max: number;
+}) {
   const fill = max > 0 ? count / max : 0;
   return (
     <View className="mb-3">
@@ -162,14 +180,23 @@ function SymptomBar({ name, count, max }: { name: string; count: number; max: nu
       <View className="h-2 rounded-full bg-background overflow-hidden">
         <View
           className="h-2 rounded-full"
-          style={{ width: `${Math.round(fill * 100)}%`, backgroundColor: "#6B8F71" }}
+          style={{
+            width: `${Math.round(fill * 100)}%`,
+            backgroundColor: "#6B8F71",
+          }}
         />
       </View>
     </View>
   );
 }
 
-function MoodDots({ distribution, total }: { distribution: Partial<Record<Mood, number>>; total: number }) {
+function MoodDots({
+  distribution,
+  total,
+}: {
+  distribution: Partial<Record<Mood, number>>;
+  total: number;
+}) {
   const moods: Mood[] = ["happy", "neutral", "anxious", "irritable", "sad"];
   return (
     <View className="flex-row justify-between">
@@ -179,7 +206,10 @@ function MoodDots({ distribution, total }: { distribution: Partial<Record<Mood, 
         return (
           <View key={mood} className="items-center flex-1">
             <Text style={{ fontSize: 26 }}>{MOOD_EMOJI[mood]}</Text>
-            <Text className="text-xs font-semibold mt-1" style={{ color: MOOD_COLOR[mood] }}>
+            <Text
+              className="text-xs font-semibold mt-1"
+              style={{ color: MOOD_COLOR[mood] }}
+            >
               {pct}%
             </Text>
             <Text className="text-xs text-muted capitalize">{mood}</Text>
@@ -201,7 +231,9 @@ function PainGauge({ level }: { level: number }) {
           style={{ width: `${Math.round(pct * 100)}%`, backgroundColor: color }}
         />
       </View>
-      <Text className="text-xs text-muted">{level} / 10 average pain level</Text>
+      <Text className="text-xs text-muted">
+        {level} / 10 average pain level
+      </Text>
     </View>
   );
 }
@@ -218,7 +250,9 @@ function SleepBar({ hours }: { hours: number }) {
           style={{ width: `${Math.round(pct * 100)}%`, backgroundColor: color }}
         />
       </View>
-      <Text className="text-xs text-muted">{hours} hrs avg · recommended 8 hrs</Text>
+      <Text className="text-xs text-muted">
+        {hours} hrs avg · recommended 8 hrs
+      </Text>
     </View>
   );
 }
@@ -260,7 +294,9 @@ function WaterRing({ intake }: { intake: WaterIntake }) {
           }}
         />
         <View className="absolute inset-0 items-center justify-center">
-          <Text className="text-xs font-bold text-dark">{WATER_LABEL[intake]}</Text>
+          <Text className="text-xs font-bold text-dark">
+            {WATER_LABEL[intake]}
+          </Text>
         </View>
       </View>
       <Text className="text-xs text-muted mt-2">Most recent</Text>
@@ -274,9 +310,13 @@ function LogCard({ log }: { log: SymptomLog }) {
       {/* Header row */}
       <View className="flex-row justify-between items-center mb-3">
         <View>
-          <Text className="text-sm font-semibold text-dark">{formatDate(log.date)}</Text>
+          <Text className="text-sm font-semibold text-dark">
+            {formatDate(log.date)}
+          </Text>
           {log.pregnancy_week ? (
-            <Text className="text-xs text-muted">Week {log.pregnancy_week}</Text>
+            <Text className="text-xs text-muted">
+              Week {log.pregnancy_week}
+            </Text>
           ) : null}
         </View>
         <View className="flex-row items-center gap-2">
@@ -313,25 +353,33 @@ function LogCard({ log }: { log: SymptomLog }) {
         {log.pain_level !== null ? (
           <View className="flex-row items-center gap-1">
             <Text className="text-xs text-muted">Pain</Text>
-            <Text className="text-xs font-semibold text-dark">{log.pain_level}/10</Text>
+            <Text className="text-xs font-semibold text-dark">
+              {log.pain_level}/10
+            </Text>
           </View>
         ) : null}
         {log.sleep_hours !== null ? (
           <View className="flex-row items-center gap-1">
             <Text className="text-xs text-muted">Sleep</Text>
-            <Text className="text-xs font-semibold text-dark">{log.sleep_hours}h</Text>
+            <Text className="text-xs font-semibold text-dark">
+              {log.sleep_hours}h
+            </Text>
           </View>
         ) : null}
         {log.water_intake ? (
           <View className="flex-row items-center gap-1">
             <Text className="text-xs text-muted">Water</Text>
-            <Text className="text-xs font-semibold text-dark">{WATER_LABEL[log.water_intake]}</Text>
+            <Text className="text-xs font-semibold text-dark">
+              {WATER_LABEL[log.water_intake]}
+            </Text>
           </View>
         ) : null}
         {log.pain_location ? (
           <View className="flex-row items-center gap-1">
             <Text className="text-xs text-muted">Location</Text>
-            <Text className="text-xs font-semibold text-dark">{log.pain_location}</Text>
+            <Text className="text-xs font-semibold text-dark">
+              {log.pain_location}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -352,32 +400,30 @@ type Tab = "overview" | "logs";
 
 export default function AnalyticsScreen() {
   const { user } = useAuth();
-  const [logs, setLogs] = useState<SymptomLog[]>([]);
-  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("overview");
 
-  useEffect(() => {
-    fetchLogs();
-  }, []);
+  async function fetchSymptomLogs(userId: string) {
+    const { data, error } = await supabase
+      .from("symptom_logs")
+      .select("*")
+      .eq("user_id", userId)
+      .order("date", { ascending: false });
 
-  async function fetchLogs() {
-    if (!user?.id) return;
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("symptom_logs")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("date", { ascending: false });
+    if (error) throw error;
 
-      if (error) throw error;
-      setLogs((data as SymptomLog[]) || []);
-    } catch (err: any) {
-      console.error("Failed to fetch logs:", err.message);
-    } finally {
-      setLoading(false);
-    }
+    return (data as SymptomLog[]) || [];
   }
+
+  const {
+    data: logs = [],
+    isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["symptom-logs", user?.id],
+    queryFn: () => fetchSymptomLogs(user!.id),
+    enabled: !!user?.id, // only run when user exists
+    staleTime: 1000 * 60 * 5, // 5 minutes (no refetch during this time)
+  });
 
   const topSymptoms = getTopSymptoms(logs);
   const maxCount = topSymptoms[0]?.[1] || 1;
@@ -400,12 +446,14 @@ export default function AnalyticsScreen() {
           <TouchableOpacity onPress={() => router.back()} className="p-1 -ml-1">
             <Text className="text-2xl text-dark">←</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={fetchLogs} className="p-1">
+          <TouchableOpacity onPress={() => refetch()} className="p-1">
             <Text className="text-sm text-primary font-medium">Refresh</Text>
           </TouchableOpacity>
         </View>
         <Text className="text-2xl font-bold text-dark">Symptom Analytics</Text>
-        <Text className="text-sm text-muted mt-0.5">{logs.length} logs recorded</Text>
+        <Text className="text-sm text-muted mt-0.5">
+          {logs.length} logs recorded
+        </Text>
       </View>
 
       {/* Tab switcher */}
@@ -425,7 +473,7 @@ export default function AnalyticsScreen() {
         ))}
       </View>
 
-      {loading ? (
+      {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color="#6C63FF" size="large" />
           <Text className="text-sm text-muted mt-3">Loading your logs…</Text>
@@ -433,7 +481,9 @@ export default function AnalyticsScreen() {
       ) : logs.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text style={{ fontSize: 48 }}>📋</Text>
-          <Text className="text-lg font-semibold text-dark text-center mt-4">No logs yet</Text>
+          <Text className="text-lg font-semibold text-dark text-center mt-4">
+            No logs yet
+          </Text>
           <Text className="text-sm text-muted text-center mt-2">
             Start tracking your symptoms to see your analytics here.
           </Text>
@@ -455,7 +505,14 @@ export default function AnalyticsScreen() {
             />
             <StatCard
               label="Unique Symptoms"
-              value={Object.keys(getTopSymptoms(logs).reduce((acc, [k]) => ({ ...acc, [k]: 1 }), {})).length || "—"}
+              value={
+                Object.keys(
+                  getTopSymptoms(logs).reduce(
+                    (acc, [k]) => ({ ...acc, [k]: 1 }),
+                    {},
+                  ),
+                ).length || "—"
+              }
               sub="types logged"
               accent="#F0F4F1"
             />
@@ -464,14 +521,42 @@ export default function AnalyticsScreen() {
             <StatCard
               label="Avg Pain Level"
               value={avgPain !== null ? `${avgPain}/10` : "—"}
-              sub={avgPain !== null ? (avgPain < 4 ? "Low range" : avgPain < 7 ? "Moderate" : "High") : "No data"}
-              accent={avgPain !== null ? (avgPain < 4 ? "#E8EFE9" : avgPain < 7 ? "#F5EBE0" : "#F5E0E8") : "#F6F7FB"}
+              sub={
+                avgPain !== null
+                  ? avgPain < 4
+                    ? "Low range"
+                    : avgPain < 7
+                      ? "Moderate"
+                      : "High"
+                  : "No data"
+              }
+              accent={
+                avgPain !== null
+                  ? avgPain < 4
+                    ? "#E8EFE9"
+                    : avgPain < 7
+                      ? "#F5EBE0"
+                      : "#F5E0E8"
+                  : "#F6F7FB"
+              }
             />
             <StatCard
               label="Avg Sleep"
               value={avgSleep !== null ? `${avgSleep}h` : "—"}
-              sub={avgSleep !== null ? (avgSleep >= 7 ? "On track" : "Below target") : "No data"}
-              accent={avgSleep !== null ? (avgSleep >= 7 ? "#E8EFE9" : "#F5EBE0") : "#F6F7FB"}
+              sub={
+                avgSleep !== null
+                  ? avgSleep >= 7
+                    ? "On track"
+                    : "Below target"
+                  : "No data"
+              }
+              accent={
+                avgSleep !== null
+                  ? avgSleep >= 7
+                    ? "#E8EFE9"
+                    : "#F5EBE0"
+                  : "#F6F7FB"
+              }
             />
           </View>
 
@@ -506,7 +591,12 @@ export default function AnalyticsScreen() {
               <SectionTitle title="Top Symptoms" />
               <View className="bg-card rounded-2xl p-4 border border-gray-100">
                 {topSymptoms.map(([name, count]) => (
-                  <SymptomBar key={name} name={name} count={count} max={maxCount} />
+                  <SymptomBar
+                    key={name}
+                    name={name}
+                    count={count}
+                    max={maxCount}
+                  />
                 ))}
               </View>
             </>
@@ -556,7 +646,11 @@ export default function AnalyticsScreen() {
         // All Logs tab
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, paddingTop: 8 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: 40,
+            paddingTop: 8,
+          }}
           showsVerticalScrollIndicator={false}
         >
           {logs.map((log) => (

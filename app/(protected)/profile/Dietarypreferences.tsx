@@ -1,12 +1,20 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 import OnboardingHeader from "@/components/ui/OnboardingHeader";
 import SelectOption from "@/components/ui/Selectoption";
 import TagInput from "@/components/ui/TagInput";
+import { useAuth } from "@/context/authContext";
 import { DietaryPreferencesSchema } from "@/lib/validations";
+import { updateDietaryPreferences } from "@/services/profileService";
 import { useDietaryDraft, useOnboardingStore } from "@/store/store";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
@@ -58,6 +66,7 @@ const COMMON_ALLERGIES = [
 export default function DietaryPreferencesScreen() {
   const draft = useDietaryDraft(); // persisted draft
   const { setDietaryPreferences, goNext, goBack } = useOnboardingStore();
+  const { user } = useAuth();
 
   const {
     control,
@@ -74,6 +83,17 @@ export default function DietaryPreferencesScreen() {
   });
 
   async function onSubmit(data: any) {
+    if (!user?.id) {
+      Alert.alert("Error", "User not authenticated. Please sign in again.");
+      return;
+    }
+    const result = await updateDietaryPreferences(user.id, data);
+
+    if (result.error) {
+      throw new Error(result.error);
+    }
+
+    console.log("✅ Dietary Preferences saved to Supabase");
     setDietaryPreferences(data); // save to store + localStorage
     goNext(); // step 3 → 4
     router.push("/(protected)/profile/Healthconditions");

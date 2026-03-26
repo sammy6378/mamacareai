@@ -1,28 +1,26 @@
-import {
-  fetchUserContext,
-  getGroqChatCompletion,
-  GroqConfigurationError,
-  type GroqChatMessage,
-  type UserContext,
-} from "@/lib/groq";
+import { ProfileRow } from "@/components/types/all_types";
+import { supabase } from "@/config/superbase";
+import { MamaCareAgent } from "@/lib/ai/knowledge-loader.";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
+  ScrollView,
   StatusBar,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import Markdown from "react-native-markdown-display";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Types
 
 type Role = "ai" | "user";
 
@@ -33,8 +31,7 @@ interface Message {
   timestamp: Date;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
+// ── Helpers
 const formatAIText = (text: string) =>
   text
     .replace(/•/g, "-")
@@ -42,61 +39,89 @@ const formatAIText = (text: string) =>
     .replace(/\n{2,}/g, "\n\n")
     .trim();
 
-function getFirstName(fullName?: string | null): string {
-  if (!fullName) return "there";
-  return fullName.split(" ")[0];
+// ── Subcomponents
+
+// The safety content
+function SafetyContent() {
+  return (
+    <View>
+      <View className="w-12 h-12 rounded-full bg-[#E8EFE9] items-center justify-center mb-4">
+        <Ionicons name="shield-checkmark-outline" size={24} color="#6B8F71" />
+      </View>
+      <Text className="text-lg font-bold text-[#0F172A] mb-2">
+        Safety Notice
+      </Text>
+      <Text className="text-sm text-[#475569] leading-6 mb-3">
+        MamaCare AI provides general health information for educational purposes
+        only. It is{" "}
+        <Text className="font-semibold text-[#0F172A]">not a substitute</Text>{" "}
+        for professional medical advice, diagnosis, or treatment.
+      </Text>
+      <Text className="text-sm text-[#475569] leading-6 mb-3">
+        Always consult a qualified healthcare provider for any questions you may
+        have regarding your pregnancy or medical condition.
+      </Text>
+    </View>
+  );
 }
 
-function buildGreeting(user?: UserContext): string {
-  const firstName = getFirstName(user?.full_name);
-  const weekNote =
-    user?.pregnancy_week != null
-      ? ` You're at week ${user.pregnancy_week} — exciting times!`
-      : "";
-  return `Hi ${firstName}! 👋 I'm here to support your journey.${weekNote} How are you and your little one feeling today?`;
-}
-
-// ── Subcomponents ─────────────────────────────────────────────────────────────
-
-function SafetyBanner() {
-  const [dismissed, setDismissed] = useState(false);
-  if (dismissed) return null;
+// Bottom-sheet modal that shows SafetyContent
+function SafetyModal({
+  visible,
+  onClose,
+}: {
+  visible: boolean;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
 
   return (
-    <View
-      className="mx-4 mt-4 mb-2 rounded-2xl p-4"
-      style={{
-        backgroundColor: "#F8F7F4",
-        borderWidth: 1,
-        borderColor: "#E2E0DA",
-      }}
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
     >
-      <View className="flex-row items-start">
-        {/* <View className="w-8 h-8 rounded-full bg-[#E8EFE9] items-center justify-center mr-3 mt-0.5">
-          <Ionicons name="shield-outline" size={16} color="#6B8F71" />
-        </View> */}
-        <View className="flex-1">
-          <Text className="text-sm font-semibold text-[#0F172A] mb-1">
-            Safety Notice
-          </Text>
-          <Text className="text-xs text-[#64748B] leading-4">
-            MamaCare AI provides general information, not medical advice.
-            Consult a doctor for emergencies.
-          </Text>
-          <TouchableOpacity className="mt-2">
-            <Text className="text-xs font-semibold text-[#6B8F71]">
-              Learn more
+      {/* Dimmed backdrop — tap outside to close */}
+      <Pressable
+        style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }}
+        onPress={onClose}
+      >
+        {/* Sheet panel — stop propagation so taps inside don't close */}
+        <Pressable
+          onPress={(e) => e.stopPropagation()}
+          style={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            backgroundColor: "#fff",
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            paddingHorizontal: 24,
+            paddingTop: 16,
+            paddingBottom: insets.bottom + 24,
+          }}
+        >
+          {/* Drag handle */}
+          <View className="w-10 h-1 rounded-full bg-[#E2E0DA] self-center mb-6" />
+
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <SafetyContent />
+          </ScrollView>
+
+          <TouchableOpacity
+            onPress={onClose}
+            className="mt-6 rounded-2xl py-4 items-center"
+            style={{ backgroundColor: "#6B8F71" }}
+          >
+            <Text className="text-white font-semibold text-sm">
+              Got it, thanks
             </Text>
           </TouchableOpacity>
-        </View>
-        <TouchableOpacity
-          onPress={() => setDismissed(true)}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Ionicons name="close" size={16} color="#94A3B8" />
-        </TouchableOpacity>
-      </View>
-    </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -228,10 +253,28 @@ function TypingIndicator() {
   );
 }
 
-const ErrorBanner = ({ error }: { error: string }) => (
+const ErrorBanner = ({
+  error,
+  onDismiss,
+}: {
+  error: string;
+  onDismiss: () => void;
+}) => (
   <View className="px-4 pb-2">
-    <View className="rounded-2xl border border-[#F1D2D2] bg-[#FFF4F4] px-4 py-3">
-      <Text className="text-sm text-[#9F1239]">{error}</Text>
+    <View className="rounded-2xl border border-[#F1D2D2] bg-[#FFF4F4] px-4 py-3 flex-row items-start">
+      <Ionicons
+        name="alert-circle-outline"
+        size={16}
+        color="#9F1239"
+        style={{ marginRight: 8, marginTop: 1 }}
+      />
+      <Text className="text-sm text-[#9F1239] flex-1">{error}</Text>
+      <TouchableOpacity
+        onPress={onDismiss}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <Ionicons name="close" size={16} color="#9F1239" />
+      </TouchableOpacity>
     </View>
   </View>
 );
@@ -271,17 +314,14 @@ const SUGGESTED = [
   "Safe exercises for week 22?",
 ];
 
-// ── Screen ────────────────────────────────────────────────────────────────────
+// ── Screen
 
 export default function Chat() {
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<KeyboardAwareScrollView>(null);
   const flatListRef = useRef<FlatList>(null);
 
-  const [userContext, setUserContext] = useState<UserContext | undefined>();
   const [contextLoaded, setContextLoaded] = useState(false);
 
-  // ── Initial greeting placeholder (before profile loads) ──────────────────
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -294,42 +334,52 @@ export default function Chat() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [showSuggested, setShowSuggested] = useState(true);
+  const [showModal, setShowModal] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
+  const [inputHeight, setInputHeight] = useState(40);
+  const [userProfile, setUserProfile] = useState<ProfileRow | null>(null);
 
-  // ── Fetch user profile on mount ───────────────────────────────────────────
+  // 2. Fetch it on mount
   useEffect(() => {
     async function loadProfile() {
-      const context = await fetchUserContext();
-      setUserContext(context);
-      setContextLoaded(true);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
 
-      // Update the greeting with real name once profile is loaded
-      setMessages((prev) => {
-        if (prev[0]?.id !== "1") return prev;
-        return [{ ...prev[0], text: buildGreeting(context) }, ...prev.slice(1)];
-      });
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      if (data) setUserProfile(data);
     }
-
     loadProfile();
   }, []);
 
-  // ── Auto-scroll on new messages ───────────────────────────────────────────
-  // useEffect(() => {
-  //   const timeoutId = setTimeout(
-  //     () => scrollRef.current?.scrollToEnd(true),
-  //     100,
-  //   );
-  //   return () => clearTimeout(timeoutId);
-  // }, [messages, loading]);
+  const agentRef = useRef(new MamaCareAgent());
 
-  // ── Send message ──────────────────────────────────────────────────────────
+  useEffect(() => {
+    const agent = agentRef.current;
+    agent.initialize();
+  }, []);
+
+  // ── Auto-scroll when messages or loading state changes ────────────────────
+  useEffect(() => {
+    const id = setTimeout(
+      () => flatListRef.current?.scrollToEnd({ animated: true }),
+      100,
+    );
+    return () => clearTimeout(id);
+  }, [messages, loading]);
+
   async function send(text?: string) {
     const content = (text ?? input).trim();
     if (!content || loading) return;
 
     setInput("");
-    setShowSuggested(false);
-    setErrorText(null);
+    setLoading(true);
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -338,20 +388,19 @@ export default function Chat() {
       timestamp: new Date(),
     };
 
-    const nextHistory = [...messages, userMsg];
     setMessages((prev) => [...prev, userMsg]);
-    setLoading(true);
 
     try {
-      const conversation: GroqChatMessage[] = nextHistory.map((m) => ({
-        role: m.role === "user" ? "user" : "assistant",
-        content: m.text,
-      }));
-
-      // Pass userContext so every reply is personalized
-      const reply = await getGroqChatCompletion({
-        conversation,
-        userContext,
+      if (!userProfile) {
+        setErrorText("Profile not loaded yet. Please try again.");
+        setLoading(false);
+        return;
+      }
+      // Use the agent instead of calling Groq directly
+      const reply = await agentRef.current.generateResponse({
+        profile: userProfile,
+        query: content,
+        symptoms: [],
       });
 
       setMessages((prev) => [
@@ -364,14 +413,8 @@ export default function Chat() {
         },
       ]);
     } catch (error) {
-      const message =
-        error instanceof GroqConfigurationError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : "Sorry, I had trouble connecting. Please try again.";
-
-      setErrorText(message);
+      setErrorText("Failed to get response");
+      console.error("Error in send function:", error);
     } finally {
       setLoading(false);
     }
@@ -381,15 +424,18 @@ export default function Chat() {
     <View className="flex-1 bg-background">
       <StatusBar barStyle="dark-content" />
 
+      {/* Safety bottom-sheet modal — opened by the ℹ️ header button */}
+      <SafetyModal visible={showModal} onClose={() => setShowModal(false)} />
+
       {/* Header */}
       <View
-        className="flex-row items-center justify-between px-2 bg-background"
+        className="flex-row items-center justify-between px-4 bg-background"
         style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
       >
         <Text className="text-base font-bold text-[#0F172A]">
           Ask MamaCare AI
         </Text>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => setShowModal(true)}>
           <Ionicons
             name="information-circle-outline"
             size={24}
@@ -398,67 +444,79 @@ export default function Chat() {
         </TouchableOpacity>
       </View>
 
-      <SafetyBanner />
-
-      {/* Messages */}
+      {/* Messages + overlays + input */}
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
         keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
+        {/* Message list */}
         <FlatList
           ref={flatListRef}
           data={messages}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <MessageBubble message={item} />}
-          contentContainerStyle={{ paddingBottom: 20 }}
-          // onContentSizeChange={() =>
-          //   flatListRef.current?.scrollToEnd({ animated: true })
-          // }
+          contentContainerStyle={{ paddingTop: 12, paddingBottom: 20 }}
+          showsVerticalScrollIndicator={false}
         />
 
+        {/* Typing indicator while waiting for AI reply */}
+        {loading && <TypingIndicator />}
+
+        {/* Error banner — dismissable */}
+        {errorText && (
+          <ErrorBanner error={errorText} onDismiss={() => setErrorText(null)} />
+        )}
+
+        {/* Suggested prompts */}
         {contextLoaded && showSuggested && !loading && (
           <SuggestedPrompts onSend={send} />
         )}
-      </KeyboardAvoidingView>
 
-      {/* Input bar */}
-      <View
-        className="bg-background border-t border-[#F1EFE9] px-4 py-3"
-        style={{ paddingBottom: insets.bottom + 8 }}
-      >
-        <View className="flex-row items-center bg-[#F8F7F4] border border-[#E2E0DA] rounded-full px-4 h-12">
-          <TouchableOpacity className="mr-2">
-            <Ionicons name="add-circle-outline" size={22} color="#94A3B8" />
-          </TouchableOpacity>
+        {/* Input bar */}
+        <View
+          className="bg-background border-t border-[#F1EFE9] px-4 py-3"
+          style={{ paddingBottom: insets.bottom + 8 }}
+        >
+          <View className="flex-row items-end bg-[#F8F7F4] border border-[#E2E0DA] rounded-2xl px-4 py-2">
+            <TextInput
+              style={{
+                flex: 1,
+                fontSize: 16,
+                color: "#0F172A",
+                minHeight: 40,
+                maxHeight: 120,
+                height: inputHeight,
+              }}
+              placeholder="Ask about symptoms or nutrition..."
+              placeholderTextColor="#94A3B8"
+              value={input}
+              onChangeText={setInput}
+              multiline
+              textAlignVertical="top"
+              onContentSizeChange={(e) =>
+                setInputHeight(
+                  Math.min(120, Math.max(40, e.nativeEvent.contentSize.height)),
+                )
+              }
+            />
 
-          <TextInput
-            style={{ flex: 1, fontSize: 14, color: "#0F172A" }}
-            placeholder="Ask about symptoms or nutrition..."
-            placeholderTextColor="#94A3B8"
-            value={input}
-            onChangeText={setInput}
-            multiline={false}
-            returnKeyType="send"
-            onSubmitEditing={() => send()}
-          />
-
-          <TouchableOpacity
-            onPress={() => send()}
-            disabled={!input.trim() || loading}
-            className={`w-8 h-8 rounded-full items-center justify-center ml-2 ${
-              input.trim() && !loading ? "bg-[#6B8F71]" : "bg-[#E2E0DA]"
-            }`}
-          >
-            {loading ? (
-              <ActivityIndicator size="small" color="#fff" />
-            ) : (
-              <Ionicons name="arrow-up" size={16} color="#fff" />
-            )}
-          </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => send()}
+              disabled={!input.trim() || loading}
+              className={`w-9 h-9 rounded-full items-center justify-center ml-2 ${
+                input.trim() && !loading ? "bg-[#6B8F71]" : "bg-[#E2E0DA]"
+              }`}
+            >
+              {loading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Ionicons name="arrow-up" size={18} color="#fff" />
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-      {/* </KeyboardAvoidingView> */}
+      </KeyboardAvoidingView>
     </View>
   );
 }

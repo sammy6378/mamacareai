@@ -46,6 +46,15 @@ const QUICK_ACTIONS: QuickAction[] = [
     bg: "#EEF0FB",
     route: "/(protected)/Analytics",
   },
+  // predictions
+  {
+    icon: "bulb-outline",
+    label: "Predictions",
+    sublabel: "Health insights",
+    color: "#D46B8A",
+    bg: "#FDEEEF",
+    route: "/(protected)/Predictions",
+  },
   {
     icon: "clipboard-outline",
     label: "Daily Tips",

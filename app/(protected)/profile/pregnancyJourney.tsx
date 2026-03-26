@@ -1,10 +1,12 @@
 import Input from "@/components/ui/Input";
 import OnboardingHeader from "@/components/ui/OnboardingHeader";
 import SelectOption from "@/components/ui/Selectoption";
+import { useAuth } from "@/context/authContext";
 import {
   PregnancyJourneyInput,
   PregnancyJourneySchema,
 } from "@/lib/validations";
+import { updatePregnancyJourney } from "@/services/profileService";
 import { useOnboardingStore } from "@/store/store";
 import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,6 +16,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   ActivityIndicator,
+  Alert,
   Switch,
   Text,
   TouchableOpacity,
@@ -41,6 +44,7 @@ const TRIMESTER_OPTIONS = [
 export default function PregnancyJourneySetup() {
   const { pregnancyJourney, setPregnancyJourney, goNext, goBack } =
     useOnboardingStore();
+  const { user } = useAuth();
 
   const [showDatePicker, setShowDatePicker] = useState(false);
 
@@ -76,7 +80,7 @@ export default function PregnancyJourneySetup() {
     });
   }
 
-  function onSubmit(data: PregnancyJourneyInput) {
+  async function onSubmit(data: PregnancyJourneyInput) {
     const normalized = {
       pregnancy_stage: data.pregnancy_stage ?? null,
       total_pregnancies: data.total_pregnancies ?? null,
@@ -86,7 +90,20 @@ export default function PregnancyJourneySetup() {
       current_week_of_pregnancy: data.current_week_of_pregnancy ?? null,
     };
 
+    if (!user?.id) {
+      Alert.alert("Error", "User not authenticated. Please sign in again.");
+      return;
+    }
+
     setPregnancyJourney(normalized);
+    const result = await updatePregnancyJourney(user.id, normalized);
+
+    if (result.error) {
+      throw new Error(result.error);
+    }
+
+    console.log("✅ Pregnancy Journey saved to Supabase");
+
     goNext();
     router.push("/(protected)/profile/Dietarypreferences");
   }
