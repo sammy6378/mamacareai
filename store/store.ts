@@ -8,7 +8,7 @@ import type {
 } from "../lib/validations";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// ── Types ─────────────────────────────────────────────────────────
+// ── Types 
 
 export type OnboardingStep = 1 | 2 | 3 | 4;
 
@@ -44,7 +44,7 @@ interface OnboardingActions {
   reset: () => void;
 }
 
-// ── Initial state ─────────────────────────────────────────────────
+// ── Initial state 
 
 const initialState: OnboardingState = {
   currentStep: 1,
@@ -55,7 +55,7 @@ const initialState: OnboardingState = {
   isComplete: false,
 };
 
-// ── Store ─────────────────────────────────────────────────────────
+// ── Store
 
 export const useOnboardingStore = create<OnboardingState & OnboardingActions>()(
   persist(
@@ -100,7 +100,7 @@ export const useOnboardingStore = create<OnboardingState & OnboardingActions>()(
   ),
 );
 
-// ── Selectors ─────────────────────────────────────────────────────
+// ── Selectors 
 // Use these in screens to avoid re-renders from unrelated state changes
 
 export const useCurrentStep = () => useOnboardingStore((s) => s.currentStep);

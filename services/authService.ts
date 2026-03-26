@@ -1,15 +1,14 @@
 import { supabase } from "@/config/superbase";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 
-// ── Response wrapper ──────────────────────────────────────────────
-// Every method returns the same shape so callers handle errors uniformly
+// ── Response wrapper
 
 interface AuthResult<T = null> {
   data: T | null;
   error: string | null;
 }
 
-// ── Types ─────────────────────────────────────────────────────────
+// ── Types 
 
 export interface SignUpCredentials {
   email: string;
@@ -22,7 +21,7 @@ export interface SignInCredentials {
   password: string;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────
+// ── Helpers 
 
 const parseError = (error: AuthError | Error | unknown): string => {
   if (!error) return "Unknown error";
@@ -30,12 +29,11 @@ const parseError = (error: AuthError | Error | unknown): string => {
   return "Something went wrong. Please try again.";
 };
 
-// ══════════════════════════════════════════════════════════════════
+
 // AUTH SERVICE
-// ══════════════════════════════════════════════════════════════════
 
 export const authService = {
-  // ── Sign Up ─────────────────────────────────────────────────────
+  // ── Sign Up 
 
   async signUp(
     credentials: SignUpCredentials,
@@ -67,7 +65,7 @@ export const authService = {
     }
   },
 
-  // ── Sign In ─────────────────────────────────────────────────────
+  // ── Sign In 
 
   async signIn(
     credentials: SignInCredentials,
@@ -87,7 +85,7 @@ export const authService = {
     }
   },
 
-  // ── Sign Out ─────────────────────────────────────────────────────
+  // ── Sign Out
 
   async signOut(): Promise<AuthResult> {
     try {
@@ -99,7 +97,7 @@ export const authService = {
     }
   },
 
-  // ── Get current session ──────────────────────────────────────────
+  // ── Get current session 
   // Use this on app boot to check if a persisted session still exists
 
   async getSession(): Promise<AuthResult<Session>> {
@@ -122,7 +120,7 @@ export const authService = {
     }
   },
 
-  // ── Password reset ───────────────────────────────────────────────
+  // ── Password reset 
 
   async resetPassword(email: string): Promise<AuthResult> {
     try {

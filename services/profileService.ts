@@ -7,11 +7,8 @@ import type {
   UserProfileInput
 } from "@/lib/validations";
 
-// ══════════════════════════════════════════════════════════════════
-// RETURN TYPE
-// Every function returns { data, error } — no throwing, caller decides
-// ══════════════════════════════════════════════════════════════════
 
+// RETURN TYPE
 type ServiceResult<T> = Promise<{ data: T | null; error: string | null }>;
 
 function handleError(error: unknown): string {
@@ -19,11 +16,8 @@ function handleError(error: unknown): string {
   return "An unexpected error occurred";
 }
 
-// ══════════════════════════════════════════════════════════════════
-// GET PROFILE
-// Called on app boot to hydrate the store
-// ══════════════════════════════════════════════════════════════════
 
+// GET PROFILE
 export async function getProfile(userId: string): ServiceResult<ProfileRow> {
   try {
     const { data, error } = await supabase
@@ -39,10 +33,8 @@ export async function getProfile(userId: string): ServiceResult<ProfileRow> {
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// STEP 1 — Update core profile
-// ══════════════════════════════════════════════════════════════════
 
+// STEP 1 — Update core profile
 export async function updateProfile(
   userId: string,
   input: Partial<UserProfileInput>,
@@ -68,10 +60,8 @@ export async function updateProfile(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// STEP 2 — Update pregnancy journey
-// ══════════════════════════════════════════════════════════════════
 
+// STEP 2 — Update pregnancy journey
 export async function updatePregnancyJourney(
   userId: string,
   input: Partial<PregnancyJourneyInput>,
@@ -99,10 +89,8 @@ export async function updatePregnancyJourney(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// STEP 3 — Update dietary preferences
-// ══════════════════════════════════════════════════════════════════
 
+// STEP 3 — Update dietary preferences
 export async function updateDietaryPreferences(
   userId: string,
   input: Partial<DietaryPreferencesInput>,
@@ -128,10 +116,8 @@ export async function updateDietaryPreferences(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// STEP 4 — Update health conditions + mark onboarding complete
-// ══════════════════════════════════════════════════════════════════
 
+// STEP 4 — Update health conditions + mark onboarding complete
 export async function updateHealthConditions(
   userId: string,
   input: Partial<HealthConditionsInput>,
@@ -158,11 +144,8 @@ export async function updateHealthConditions(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// PHONE VERIFICATION — update phone_verified flag
-// Call this after your OTP flow confirms the number
-// ══════════════════════════════════════════════════════════════════
 
+// PHONE VERIFICATION — update phone_verified flag
 export async function markPhoneVerified(
   userId: string,
 ): ServiceResult<ProfileRow> {

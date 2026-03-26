@@ -1,9 +1,7 @@
 import { supabase } from "@/config/superbase";
 
-// ══════════════════════════════════════════════════════════════════
-// TYPES
-// ══════════════════════════════════════════════════════════════════
 
+// TYPES
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
 export type MealPlanStatus = "active" | "completed" | "skipped";
 
@@ -49,10 +47,8 @@ function handleError(error: unknown): string {
   return "An unexpected error occurred";
 }
 
-// ══════════════════════════════════════════════════════════════════
-// CREATE — Insert a single meal plan entry
-// ══════════════════════════════════════════════════════════════════
 
+// CREATE — Insert a single meal plan entry
 export async function createMealPlan(
   userId: string,
   form: MealPlanInsert
@@ -71,10 +67,8 @@ export async function createMealPlan(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// READ — Get all meal plans for a user on a specific date
-// ══════════════════════════════════════════════════════════════════
 
+// READ — Get all meal plans for a user on a specific date
 export async function getMealPlansByDate(
   userId: string,
   date: string
@@ -94,9 +88,8 @@ export async function getMealPlansByDate(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
+
 // READ — Get a single meal plan by id
-// ══════════════════════════════════════════════════════════════════
 
 export async function getMealPlanById(
   userId: string,
@@ -117,10 +110,8 @@ export async function getMealPlanById(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// READ — Get meal plans within a date range (e.g. weekly view)
-// ══════════════════════════════════════════════════════════════════
 
+// READ — Get meal plans within a date range (e.g. weekly view)
 export async function getMealPlansByDateRange(
   userId: string,
   from: string,
@@ -143,10 +134,8 @@ export async function getMealPlansByDateRange(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// READ — Get meal plans filtered by status
-// ══════════════════════════════════════════════════════════════════
 
+// READ — Get meal plans filtered by status
 export async function getMealPlansByStatus(
   userId: string,
   status: MealPlanStatus
@@ -166,10 +155,8 @@ export async function getMealPlansByStatus(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// UPDATE — Update any fields on a meal plan
-// ══════════════════════════════════════════════════════════════════
 
+// UPDATE — Update any fields on a meal plan
 export async function updateMealPlan(
   userId: string,
   mealPlanId: string,
@@ -191,10 +178,8 @@ export async function updateMealPlan(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// UPDATE — Convenience: mark a meal as completed / skipped
-// ══════════════════════════════════════════════════════════════════
 
+// UPDATE — Convenience: mark a meal as completed / skipped
 export async function updateMealPlanStatus(
   userId: string,
   mealPlanId: string,
@@ -203,10 +188,8 @@ export async function updateMealPlanStatus(
   return updateMealPlan(userId, mealPlanId, { status });
 }
 
-// ══════════════════════════════════════════════════════════════════
-// UPDATE — Convenience: rate a meal after eating
-// ══════════════════════════════════════════════════════════════════
 
+// UPDATE — Convenience: rate a meal after eating
 export async function rateMealPlan(
   userId: string,
   mealPlanId: string,
@@ -215,10 +198,8 @@ export async function rateMealPlan(
   return updateMealPlan(userId, mealPlanId, { rating });
 }
 
-// ══════════════════════════════════════════════════════════════════
-// DELETE — Remove a meal plan entry
-// ══════════════════════════════════════════════════════════════════
 
+// DELETE — Remove a meal plan entry
 export async function deleteMealPlan(
   userId: string,
   mealPlanId: string
@@ -237,10 +218,8 @@ export async function deleteMealPlan(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// DELETE — Remove all meal plans for a user on a specific date
-// ══════════════════════════════════════════════════════════════════
 
+// DELETE — Remove all meal plans for a user on a specific date
 export async function deleteMealPlansByDate(
   userId: string,
   date: string

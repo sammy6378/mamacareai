@@ -8,7 +8,7 @@ export interface Insight {
   type: "risk" | "tip" | "info";
 }
 
-// ── Build a compact profile summary for the prompt ───────────────────────────
+// ── compact profile summary for the prompt ───────────────────────────
 
 function buildProfileSummary(profile: ProfileRow, logs: SymptomLog[]): string {
   const lines: string[] = [];
