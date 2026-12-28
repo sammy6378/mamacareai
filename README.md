@@ -1,72 +1,123 @@
-# Welcome to your Expo app 👋
+# MamaCare AI
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+MamaCare AI is a cross-platform pregnancy and maternal wellness app built with Expo and React Native. It combines personalized pregnancy profiles, symptom tracking, nutrition guidance, daily tips, health insights, and an AI chat assistant that uses the user's pregnancy stage and profile context.
 
-## Get started
+> MamaCare AI provides general educational information only and is not a substitute for professional medical advice, diagnosis, or treatment.
 
-1. Install dependencies
+## Features
+
+- User authentication and onboarding
+- Pregnancy profiles with due date, trimester, stage, and health details
+- Symptom and mood tracking
+- Daily maternal wellness tips
+- Personalized meal planning and nutrition guidance
+- Pregnancy progress and health analytics
+- AI chat powered by Groq
+- Pregnancy knowledge base for stages, conditions, nutrition, and emergency warning signs
+- Supabase-backed profiles, authentication, and row-level security
+- Android, iOS, and web support through Expo
+
+## Technology
+
+- Expo SDK 54 and Expo Router
+- React 19 and React Native 0.81
+- TypeScript
+- NativeWind and Tailwind CSS
+- Supabase Auth and Supabase Database
+- TanStack Query
+- Zustand
+- React Hook Form and Zod
+- Groq API
+- Expo Application Services (EAS)
+
+## Project Structure
+
+```text
+app/                 Expo Router screens and layouts
+components/          Shared UI components and types
+config/              Supabase client configuration
+context/             Authentication and app context
+hooks/               Reusable React hooks
+lib/ai/             Groq integration and AI agent logic
+lib/knowledge/       Pregnancy knowledge content
+services/            Supabase data and feature services
+store/               Zustand state
+supabase/migrations/ Database migrations
+schemas/             Profile database schema
+assets/              Images and app icons
+```
+
+## Prerequisites
+
+- Node.js 18 or newer
+- npm
+- A Supabase project
+- A Groq API key
+- Expo Go or an Android/iOS development environment
+
+## Setup
+
+1. Install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-3. Add local environment variables
+2. Create a local environment file:
 
    ```bash
    cp .env.example .env
    ```
 
-   Then set `EXPO_PUBLIC_GROQ_API_KEY` in `.env`.
+3. Configure `.env`:
 
-In the output, you'll find options to open the app in a
+   ```env
+   EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   EXPO_PUBLIC_GROQ_API_KEY=your_groq_api_key
+   EXPO_PUBLIC_GROQ_MODEL=llama-3.3-70b-versatile
+   ```
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+4. Apply the Supabase SQL in `schemas/profile.sql` and any migrations in `supabase/migrations/`.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+5. Start the app:
 
-## Get a fresh project
+   ```bash
+   npm start
+   ```
 
-When you're ready, run:
+   Expo CLI will provide options for Expo Go, Android, iOS, and web.
 
-```bash
-npm run reset-project
-```
+## Scripts
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+| Command | Description |
+| --- | --- |
+| `npm start` | Start the Expo development server |
+| `npx expo start --android` | Start Expo and open Android |
+| `npx expo start --ios` | Start Expo and open iOS |
+| `npx expo start --web` | Start the web app |
+| `npm run lint` | Run Expo ESLint checks |
+| `npm run reset-project` | Move template/example files aside and create a blank app directory |
 
-## Learn more
+## Environment and Security
 
-To learn more about developing your project with Expo, look at the following resources:
+The app uses Expo public environment variables. Variables prefixed with `EXPO_PUBLIC_` are bundled into the client and are not secrets.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- Use the Supabase **anon/publishable** key in the mobile client.
+- Groq API calls are made directly from the client in the current implementation, so `EXPO_PUBLIC_GROQ_API_KEY` will be visible in the app bundle. For production, route AI requests through a secured server or serverless function.
+- Supabase row-level security in the schema limits access to a user's own profile and symptom logs.
 
-## Groq chat setup
+## Database
 
-The AI chat screen reads these environment variables from `.env`:
+The Supabase schema includes:
 
-```bash
-EXPO_PUBLIC_GROQ_API_KEY=your_groq_api_key_here
-EXPO_PUBLIC_GROQ_MODEL=your model
-```
+- Profiles and pregnancy journey details
+- Dietary preferences and health conditions
+- Symptom logs
+- User-specific row-level security policies
+- Automatic profile creation on signup
+- Updated-at triggers and indexes
 
-Important: this project calls Groq directly from the Expo client. That means the API key is bundled into the app and is not truly secret. If you need real secret protection, move the request to a server later.
+## Medical Safety
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-
-<!-- adb reverse tcp:8081 tcp:8081
-npx expo start --dev-client -->
+MamaCare AI should provide supportive, educational guidance rather than diagnosis or treatment. The AI assistant is configured to recommend urgent medical care for emergency warning signs and to direct medical questions to qualified healthcare providers.
